@@ -1,0 +1,195 @@
+basePath: /
+definitions:
+  dto.ShortenURLRequest:
+    properties:
+      custom_alias:
+        example: go-repo
+        type: string
+      expires_in:
+        description: 'Format durasi Go, contoh: "1h", "24h", "720h"'
+        example: 24h
+        type: string
+      original_url:
+        example: https://github.com/golang/go
+        type: string
+    type: object
+  dto.ShortenURLResponse:
+    properties:
+      created_at:
+        example: "2026-11-23T14:00:00Z"
+        type: string
+      expires_at:
+        example: "2026-12-01T12:00:00Z"
+        type: string
+      original_url:
+        example: https://github.com/golang/go
+        type: string
+      short_code:
+        example: go-repo
+        type: string
+      short_url:
+        example: http://localhost:8080/go-repo
+        type: string
+    type: object
+  dto.URLStatsResponse:
+    properties:
+      click_count:
+        example: 142
+        type: integer
+      created_at:
+        example: "2026-11-23T14:00:00Z"
+        type: string
+      expires_at:
+        example: "2026-12-01T12:00:00Z"
+        type: string
+      is_expired:
+        example: false
+        type: boolean
+      original_url:
+        example: https://github.com/golang/go
+        type: string
+      short_code:
+        example: go-repo
+        type: string
+      short_url:
+        example: http://localhost:8080/go-repo
+        type: string
+      updated_at:
+        example: "2026-11-23T14:35:00Z"
+        type: string
+    type: object
+  response.ErrorInfo:
+    properties:
+      code:
+        type: string
+      details: {}
+    type: object
+  response.Response:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/response.ErrorInfo'
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: backend@example.com
+    name: Backend Engineering Team
+  description: RESTful API service untuk pemendekan tautan URL dengan Domain-Driven
+    Design (DDD), Clean Architecture, Redis Caching, dan Rate Limiting.
+  license:
+    name: MIT
+  title: Production-Ready URL Shortener API
+  version: "1.0"
+paths:
+  /{code}:
+    get:
+      description: Mengarahkan short code ke original URL target menggunakan HTTP
+        302 Found (dengan Redis Cache-Aside)
+      parameters:
+      - description: Short Code URL
+        in: path
+        name: code
+        required: true
+        type: string
+      responses:
+        "302":
+          description: Redirected to original URL
+          schema:
+            type: string
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+        "410":
+          description: Gone
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Redirect short URL to original destination
+      tags:
+      - Redirect
+  /api/v1/shorten:
+    post:
+      consumes:
+      - application/json
+      description: Membuat short URL baru dengan opsi custom alias dan waktu kedaluwarsa
+        (TTL)
+      parameters:
+      - description: Data URL yang akan dipendekkan
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ShortenURLRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ShortenURLResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Shorten a long URL
+      tags:
+      - URLs
+  /api/v1/urls/{code}/stats:
+    get:
+      description: Mengambil statistik URL mencakup jumlah klik, status masa berlaku,
+        dan timestamp pembuatan
+      parameters:
+      - description: Short Code URL
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.URLStatsResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get URL Analytics & Statistics
+      tags:
+      - URLs
+schemes:
+- http
+- https
+swagger: "2.0"
