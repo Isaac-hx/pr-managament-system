@@ -45,6 +45,8 @@ type CacheRepository interface {
 type CompanyRepository interface {
 	Save(ctx context.Context, company *Company) error
 
+	FindAll(ctx context.Context, filter *CompanyFilter) ([]*Company, error)
+
 	FindByCompanyID(ctx context.Context, companyID uuid.UUID) (*Company, error)
 
 	ExistsCompanyByID(ctx context.Context, companyID uuid.UUID) (bool, error)

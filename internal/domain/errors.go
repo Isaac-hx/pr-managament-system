@@ -44,6 +44,8 @@ var (
 
 	ErrCompanyAlreadyExists = errors.New("company name already exists")
 
+	ErrInvalidCompanyFilter = errors.New("invalid company filter; limit and offset must be non-negative integers, and order must be either 'asc' or 'desc'")
+
 	ErrUserNotFound = errors.New("user not found")
 
 	ErrUserAlreadyExists = errors.New("user already exist")
