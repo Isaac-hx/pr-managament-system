@@ -27,6 +27,21 @@ func MapDomainErrorToHTTP(w http.ResponseWriter, logger *slog.Logger, err error)
 	case errors.Is(err, domain.ErrInvalidAlias):
 		response.Error(w, http.StatusBadRequest, "INVALID_ALIAS", err.Error(), nil)
 
+	case errors.Is(err, domain.ErrInvalidCompanyName):
+		response.Error(w, http.StatusBadRequest, "INVALID_COMPANY_NAME", err.Error(), nil)
+
+	case errors.Is(err, domain.ErrCompanyAlreadyExists):
+		response.Error(w, http.StatusConflict, "COMPANY_ALREADY_EXISTS", err.Error(), nil)
+
+	case errors.Is(err, domain.ErrCompanyNotFound):
+		response.Error(w, http.StatusNotFound, "COMPANY_NOT_FOUND", err.Error(), nil)
+
+	case errors.Is(err, domain.ErrUserAlreadyExists):
+		response.Error(w, http.StatusConflict, "USER_ALREADY_EXISTS", err.Error(), nil)
+
+	case errors.Is(err, domain.ErrUserNotFound):
+		response.Error(w, http.StatusNotFound, "USER_NOT_FOUND", err.Error(), nil)
+
 	case errors.Is(err, domain.ErrCodeGenerationFailed):
 		logger.Error("critical code generation failure", "error", err)
 		response.Error(w, http.StatusInternalServerError, "CODE_GEN_FAILED", "Failed to generate short code, please try again", nil)

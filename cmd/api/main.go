@@ -11,8 +11,7 @@ import (
 	"pr-management-system/internal/infrastructure/config"
 	"pr-management-system/internal/infrastructure/logger"
 	"pr-management-system/internal/infrastructure/postgres"
-	"pr-management-system/internal/infrastructure/redis"
-	interfacesHTTP "pr-management-system/internal/interfaces/http"
+	interfacesHttp "pr-management-system/internal/interfaces/http"
 	"pr-management-system/internal/interfaces/http/handler"
 	"syscall"
 	"time"
@@ -69,29 +68,28 @@ func main() {
 	// -------------------------------------------------------------
 	// 3. Inisialisasi Infrastruktur: Redis
 	// -------------------------------------------------------------
-	redisClient, err := redis.NewRedisClient(initCtx, &cfg.Redis)
-	if err != nil {
-		appLogger.Error("failed to connect to redis", "error", err)
-		os.Exit(1)
-	}
-	defer redisClient.Close()
-	appLogger.Info("connected to redis successfully", "host", cfg.Redis.Host, "port", cfg.Redis.Port)
+	// redisClient, err := redis.NewRedisClient(initCtx, &cfg.Redis)
+	// if err != nil {
+	// 	appLogger.Error("failed to connect to redis", "error", err)
+	// 	os.Exit(1)
+	// }
+	// defer redisClient.Close()
+	// appLogger.Info("connected to redis successfully", "host", cfg.Redis.Host, "port", cfg.Redis.Port)
 
 	// -------------------------------------------------------------
 	// 4. Dependency Injection (Manual Wiring)
 	// -------------------------------------------------------------
 	// Layer Infrastructure
-	urlRepo := postgres.NewURLRepository(dbPool)
-	cacheRepo := redis.NewCacheRepository(redisClient)
-	rateLimiter := redis.NewRateLimiter(redisClient, cfg.RateLimit.Limit, cfg.RateLimit.Window)
 
-	// Layer Application / Use Case
-	urlService := application.NewURLService(urlRepo, cacheRepo, appLogger)
+	//Add layer infrastructure
+	companyRepo := postgres.NewCompanyRepository(dbPool)
 
-	// Layer Interface Adapters (HTTP)
-	urlHandler := handler.NewURLHandler(urlService, cfg.App.BaseURL, appLogger)
-	router := interfacesHTTP.NewRouter(urlHandler, rateLimiter, appLogger)
+	//Add layer services/application (usecase)
+	companyService := application.NewServiceCompany(companyRepo, appLogger)
 
+	//Add layer adapters (HTTP)
+	companyHandler := handler.NewCompanyHandler(*companyService, appLogger)
+	router := interfacesHttp.NewRouter(companyHandler, appLogger)
 	// -------------------------------------------------------------
 	// 5. Inisialisasi HTTP Server dengan Production Timeouts
 	// -------------------------------------------------------------

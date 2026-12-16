@@ -1,9 +1,8 @@
-package http
+package interfacesHttp
 
 import (
 	"log/slog"
 	"net/http"
-	"pr-management-system/internal/infrastructure/redis"
 	"pr-management-system/internal/interfaces/http/handler"
 	appmiddleware "pr-management-system/internal/interfaces/http/middleware"
 	"pr-management-system/pkg/response"
@@ -22,8 +21,7 @@ import (
 
 // NewRouter menginisialisasi router Chi, middleware global, dan route endpoints.
 func NewRouter(
-	urlHandler *handler.URLHandler,
-	rateLimiter *redis.RateLimiter,
+	companyHandler *handler.CompanyHandler,
 	logger *slog.Logger,
 ) http.Handler {
 	r := chi.NewRouter()
@@ -61,18 +59,16 @@ func NewRouter(
 	// Rate-Limited Routes
 	// -------------------------------------------------------------
 	r.Group(func(api chi.Router) {
-		if rateLimiter != nil {
-			api.Use(appmiddleware.RateLimiterMiddleware(rateLimiter, logger))
-		}
+		// if rateLimiter != nil {
+		// 	api.Use(appmiddleware.RateLimiterMiddleware(rateLimiter, logger))
+		// }
 
 		// API v1 Endpoints
 		api.Route("/api/v1", func(v1 chi.Router) {
-			v1.Post("/shorten", urlHandler.Shorten)
-			v1.Get("/urls/{code}/stats", urlHandler.GetStats)
+			v1.Post("/company", companyHandler.CreateCompany)
 		})
 
 		// Redirect Endpoint: GET /:code
-		api.Get("/{code}", urlHandler.Redirect)
 	})
 
 	return r

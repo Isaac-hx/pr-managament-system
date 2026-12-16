@@ -2,8 +2,11 @@ package domain
 
 import (
 	"regexp"
+	"strings"
 	"uuid"
 )
+
+var escapeSymbol = regexp.MustCompile(`<[^>]*>`)
 
 // Struct object for company data
 type Company struct {
@@ -11,12 +14,39 @@ type Company struct {
 	CompanyName string    `json:"company_name"`
 }
 
-var escapeSymbol = regexp.MustCompile(`<[^>]*>`)
-
-func ValidateCompanyName(companyName string) error {
-	if companyName == "" || !escapeSymbol.MatchString(companyName) {
-		return ErrInvalidCompanyName
+// Construct factory to return domain
+func NewCompany(companyName string) (*Company, error) {
+	newCommpanyName, err := NormalizeAndValidateCompanyName(companyName)
+	if err != nil {
+		return nil, err
 	}
-	return nil
+	return &Company{
+		CompanyName: newCommpanyName,
+	}, nil
 
+}
+
+func NormalizeAndValidateCompanyName(rawName string) (string, error) {
+	cleaned := strings.Join(strings.Fields(rawName), " ")
+	if cleaned == "" {
+		return "", ErrInvalidCompanyName
+	}
+
+	upper := strings.ToUpper(cleaned)
+
+	switch {
+	case strings.HasPrefix(upper, "PT "):
+		// Sudah diawali "PT "
+	case strings.HasPrefix(upper, "PT."):
+		// Ubah "PT.NAMA" atau "PT. NAMA" menjadi "PT NAMA"
+		rest := strings.TrimSpace(strings.TrimPrefix(upper, "PT."))
+		upper = "PT " + rest
+	case upper == "PT" || upper == "PT.":
+		// Hanya "PT" saja tanpa nama perusahaan
+		return "", ErrInvalidCompanyName
+	default:
+		upper = "PT " + upper
+	}
+
+	return upper, nil
 }

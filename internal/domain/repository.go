@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"time"
+	"uuid"
 )
 
 // URLRepository mendefinisikan interface persistensi database untuk entitas URL.
@@ -39,4 +40,24 @@ type CacheRepository interface {
 
 	// Delete menghapus entri cache berdasarkan kode.
 	Delete(ctx context.Context, code string) error
+}
+
+type CompanyRepository interface {
+	Save(ctx context.Context, company *Company) error
+
+	FindByCompanyID(ctx context.Context, companyID uuid.UUID) (*Company, error)
+
+	ExistsCompanyByID(ctx context.Context, companyID uuid.UUID) (bool, error)
+
+	ExistsCompanyByName(ctx context.Context, company *Company) (bool, error)
+}
+
+type UserRepository interface {
+	Save(ctx context.Context, user *User) error
+
+	FindByUserID(ctx context.Context, userID uuid.UUID) (*User, error)
+
+	ExistByUserID(ctx context.Context, userID uuid.UUID) (bool, error)
+
+	ExistByFullName(ctx context.Context, fullName string) (bool, error)
 }

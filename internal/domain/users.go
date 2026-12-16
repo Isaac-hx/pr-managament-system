@@ -1,9 +1,18 @@
 package domain
 
 import (
+	"strings"
 	"time"
 	"uuid"
 )
+
+type UserFilter struct {
+	FullName string
+	Search   string
+	Role     Role
+	Limit    int
+	Offset   int
+}
 
 type Role string
 
@@ -12,12 +21,27 @@ const (
 	RoleRequester Role = "requester"
 )
 
-type Users struct {
+type User struct {
 	UserId    uuid.UUID `json:"user_id"`
 	FullName  string    `json:"full_name"`
 	Role      Role      `json:"role"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+func NewUser(fullName string, role Role) (*User, error) {
+	lowerFullName := strings.ToLower(fullName)
+	if err := ValidateFullName(lowerFullName); err != nil {
+		return nil, ErrInvalidFullName
+	}
+	if err := IsValidRole(role); err != nil {
+		return nil, ErrInvalidRole
+	}
+
+	return &User{
+		FullName: lowerFullName,
+		Role:     role,
+	}, nil
 }
 
 func ValidateFullName(fullName string) error {
@@ -30,7 +54,7 @@ func ValidateFullName(fullName string) error {
 func IsValidRole(r Role) error {
 	switch r {
 	case RoleApprover, RoleRequester:
-		return ErrInvalidRole
+		return nil
 	}
-	return nil
+	return ErrInvalidRole
 }

@@ -39,4 +39,12 @@ var (
 	//ErrInvalidItemName terjadi jika item name tidak valid
 	ErrInvalidItemName = errors.New("invalid item name; only alphanumeric characters are allowed and it must not be blank")
 	ErrInvalidPrice    = errors.New("price must be greater than zero")
+
+	ErrCompanyNotFound = errors.New("company data is not found")
+
+	ErrCompanyAlreadyExists = errors.New("company name already exists")
+
+	ErrUserNotFound = errors.New("user not found")
+
+	ErrUserAlreadyExists = errors.New("user already exist")
 )
