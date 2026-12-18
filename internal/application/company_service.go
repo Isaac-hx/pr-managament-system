@@ -23,6 +23,26 @@ func NewServiceCompany(companyRepo domain.CompanyRepository, logger *slog.Logger
 		logger:      logger,
 	}
 }
+
+func (s *CompanyService) FindAllCompanies(ctx context.Context, filter *domain.CompanyFilter) ([]*domain.Company, error) {
+
+	//pemanggilan validate and normalize method filter
+	filter.Normalize()
+	err := filter.Validate()
+	if err != nil {
+		s.logger.ErrorContext(ctx, "failed to find all companies", "error", "invalid query")
+		return nil, err
+	}
+
+	companiesData, err := s.companyRepo.FindAll(ctx, filter)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "failed to find all companies", "error", err)
+		return nil, err
+	}
+	s.logger.InfoContext(ctx, "success find all companies", "count", len(companiesData))
+	return companiesData, nil
+}
+
 func (s *CompanyService) CreateNewCompany(ctx context.Context, cmd CompanyCommand) (*domain.Company, error) {
 	name := strings.TrimSpace(cmd.CompanyName)
 	if name == "" {

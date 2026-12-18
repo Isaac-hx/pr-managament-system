@@ -32,32 +32,45 @@ func NewCompany(companyName string) (*Company, error) {
 	}, nil
 
 }
-func NormalizeAndValidateCompanyFilter(filter *CompanyFilter) error {
-	if filter == nil {
+func NewCompanyFilter(search, order string, limit, page int) *CompanyFilter {
+	return &CompanyFilter{
+		Search: search,
+		Order:  order,
+		Limit:  limit,
+		Page:   page}
+
+}
+
+// Normalize mengatur nilai default, batas maksimal, dan pembersihan string.
+func (cf *CompanyFilter) Normalize() {
+	cf.Search = strings.TrimSpace(cf.Search)
+	cf.Order = strings.ToLower(strings.TrimSpace(cf.Order))
+
+	if cf.Order == "" {
+		cf.Order = "asc"
+	}
+	if cf.Page <= 0 {
+		cf.Page = 1
+	}
+	if cf.Limit <= 0 {
+		cf.Limit = 10
+	}
+	if cf.Limit > 100 {
+		cf.Limit = 100
+	}
+
+	// Hitung Offset SETELAH Page dan Limit dipastikan valid (>= 1)
+	cf.Offset = (cf.Page - 1) * cf.Limit
+}
+
+// Validate hanya mengecek aturan yang tidak bisa diperbaiki otomatis.
+func (cf *CompanyFilter) Validate() error {
+	if escapeSymbol.MatchString(cf.Search) {
 		return ErrInvalidCompanyFilter
 	}
-	filter.Search = strings.TrimSpace(filter.Search)
-
-	switch {
-	case filter.Limit < 1:
-		filter.Limit = 10
-	case filter.Limit > 100:
-		filter.Limit = 100
-	}
-
-	if filter.Page < 0 {
-		filter.Page = 0
-	}
-	filter.Offset = (filter.Page - 1) * filter.Limit
-	order := strings.ToLower(strings.TrimSpace(filter.Order))
-	if order == "" {
-		order = "asc"
-	}
-	if order != "asc" && order != "desc" {
+	if cf.Order != "asc" && cf.Order != "desc" {
 		return ErrInvalidCompanyFilter
 	}
-	filter.Order = order
-
 	return nil
 }
 

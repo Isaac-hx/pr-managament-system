@@ -40,10 +40,6 @@ func (r *CompanyRepository) Save(ctx context.Context, company *domain.Company) e
 }
 
 func (r *CompanyRepository) FindAll(ctx context.Context, filter *domain.CompanyFilter) ([]*domain.Company, error) {
-	err := domain.NormalizeAndValidateCompanyFilter(filter)
-	if err != nil {
-		return nil, err
-	}
 
 	query := `
 		SELECT company_id, company_name

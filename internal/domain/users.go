@@ -7,11 +7,11 @@ import (
 )
 
 type UserFilter struct {
-	FullName string
-	Search   string
-	Role     Role
-	Limit    int
-	Offset   int
+	Search string
+	Role   Role
+	Limit  int
+	Offset int
+	Page   int
 }
 
 type Role string

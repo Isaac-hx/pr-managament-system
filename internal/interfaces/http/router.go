@@ -69,6 +69,7 @@ func NewRouter(
 			v1.Route("/company", func(companyRouter chi.Router) {
 				companyRouter.Post("/", companyHandler.CreateCompany)
 				companyRouter.Get("/{company_id}", companyHandler.FindCompanyByID)
+				companyRouter.Get("/", companyHandler.FindAllCompanies)
 			})
 			v1.Route("/user", func(userRouter chi.Router) {
 				userRouter.Post("/", userHandler.CreateUser)

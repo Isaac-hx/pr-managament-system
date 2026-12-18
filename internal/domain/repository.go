@@ -57,6 +57,8 @@ type CompanyRepository interface {
 type UserRepository interface {
 	Save(ctx context.Context, user *User) error
 
+	FindAll(ctx context.Context, filter *UserFilter) ([]*User, error)
+
 	FindByUserID(ctx context.Context, userID uuid.UUID) (*User, error)
 
 	ExistByUserID(ctx context.Context, userID uuid.UUID) (bool, error)
