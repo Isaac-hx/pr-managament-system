@@ -22,6 +22,7 @@ import (
 // NewRouter menginisialisasi router Chi, middleware global, dan route endpoints.
 func NewRouter(
 	companyHandler *handler.CompanyHandler,
+	userHandler *handler.UserHandler,
 	logger *slog.Logger,
 ) http.Handler {
 	r := chi.NewRouter()
@@ -65,7 +66,16 @@ func NewRouter(
 
 		// API v1 Endpoints
 		api.Route("/api/v1", func(v1 chi.Router) {
-			v1.Post("/company", companyHandler.CreateCompany)
+			v1.Route("/company", func(companyRouter chi.Router) {
+				companyRouter.Post("/", companyHandler.CreateCompany)
+				companyRouter.Get("/{company_id}", companyHandler.FindCompanyByID)
+				companyRouter.Get("/", companyHandler.FindAllCompanies)
+			})
+			v1.Route("/user", func(userRouter chi.Router) {
+				userRouter.Post("/", userHandler.CreateUser)
+				userRouter.Get("/{user_id}", userHandler.FindByUserID)
+			})
+
 		})
 
 		// Redirect Endpoint: GET /:code

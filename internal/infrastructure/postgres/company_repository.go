@@ -39,6 +39,38 @@ func (r *CompanyRepository) Save(ctx context.Context, company *domain.Company) e
 	return nil
 }
 
+func (r *CompanyRepository) FindAll(ctx context.Context, filter *domain.CompanyFilter) ([]*domain.Company, error) {
+
+	query := `
+		SELECT company_id, company_name
+		FROM companies
+		WHERE company_name ILIKE $1
+		ORDER BY company_name ` + filter.Order + `
+		LIMIT $2 OFFSET $3
+	`
+
+	rows, err := r.pool.Query(ctx, query, "%"+filter.Search+"%", filter.Limit, filter.Offset)
+	if err != nil {
+		return nil, fmt.Errorf("postgres find all companies error: %w", err)
+	}
+	defer rows.Close()
+
+	var companies []*domain.Company
+	for rows.Next() {
+		var company domain.Company
+		if err := rows.Scan(&company.CompanyID, &company.CompanyName); err != nil {
+			return nil, fmt.Errorf("postgres scan company error: %w", err)
+		}
+		companies = append(companies, &company)
+	}
+
+	if rows.Err() != nil {
+		return nil, fmt.Errorf("postgres rows error: %w", rows.Err())
+	}
+
+	return companies, nil
+}
+
 func (r *CompanyRepository) FindByCompanyID(ctx context.Context, companyID uuid.UUID) (*domain.Company, error) {
 	query := `
 		SELECT company_id, company_name

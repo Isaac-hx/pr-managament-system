@@ -70,23 +70,23 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, http.StatusCreated, "User created successfully", res)
 }
 
-// FindCompanyByID godoc
-// @Summary      Find Company By ID
-// @Description  Find Company By ID
-// @Tags         Companies
+// FindUserByID godoc
+// @Summary      Find User By ID
+// @Description  Find User By ID
+// @Tags         Users
 // @Accept       json
 // @Produce      json
 // @Param        user_id  path      string  true  "User ID (UUID)"
-// @Success      200  {object}  response.Response{data=dto.CompanyResponse}
+// @Success      200  {object}  response.Response{data=dto.UserResponse}
 // @Failure      400  {object}  response.Response
 // @Failure      404  {object}  response.Response
 // @Failure      500  {object}  response.Response
-// @Router       /api/v1/company/{company_id} [get]
+// @Router       /api/v1/user/{user_id} [get]
 func (h *UserHandler) FindByUserID(w http.ResponseWriter, r *http.Request) {
 	rawID := r.PathValue("user_id")
 	userID, err := uuid.Parse(rawID)
 	if err != nil {
-		response.Error(w, http.StatusBadRequest, "INVALID_REQUEST_PARAM", "invalid company_id format", nil)
+		response.Error(w, http.StatusBadRequest, "INVALID_REQUEST_PARAM", "invalid user_id format", nil)
 		return
 	}
 
@@ -96,5 +96,5 @@ func (h *UserHandler) FindByUserID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response.Success(w, http.StatusOK, "Company has found", userData)
+	response.Success(w, http.StatusOK, "User has found", userData)
 }
