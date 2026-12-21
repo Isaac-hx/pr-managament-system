@@ -27,13 +27,7 @@ func NewServiceCompany(companyRepo domain.CompanyRepository, logger *slog.Logger
 func (s *CompanyService) FindAllCompanies(ctx context.Context, filter *domain.CompanyFilter) ([]*domain.Company, error) {
 
 	//pemanggilan validate and normalize method filter
-	filter.Normalize()
-	err := filter.Validate()
-	if err != nil {
-		s.logger.ErrorContext(ctx, "failed to find all companies", "error", "invalid query")
-		return nil, err
-	}
-
+	filter.CompanyFilter.Normalize()
 	companiesData, err := s.companyRepo.FindAll(ctx, filter)
 	if err != nil {
 		s.logger.ErrorContext(ctx, "failed to find all companies", "error", err)

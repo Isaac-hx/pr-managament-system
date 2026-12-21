@@ -88,3 +88,36 @@ func (u *UserRepository) ExistByFullName(ctx context.Context, fullName string) (
 	}
 	return exist, nil
 }
+
+func (r *UserRepository) FindAll(ctx context.Context, filter *domain.UserFilter) ([]*domain.User, error) {
+
+	query := `
+		SELECT user_id, full_name,role,created_at,updated_at
+		FROM users
+		WHERE full_name ILIKE $1
+		AND role = $2
+		ORDER BY full_name ` + filter.UserFilter.Order + `
+		LIMIT $3 OFFSET $4
+	`
+
+	rows, err := r.pool.Query(ctx, query, "%"+filter.UserFilter.Search+"%", filter.Role, filter.UserFilter.Limit, filter.UserFilter.Offset)
+	if err != nil {
+		return nil, fmt.Errorf("postgres find all users error: %w", err)
+	}
+	defer rows.Close()
+
+	var users []*domain.User
+	for rows.Next() {
+		var user domain.User
+		if err := rows.Scan(&user.UserId, &user.FullName, &user.Role, &user.CreatedAt, &user.UpdatedAt); err != nil {
+			return nil, fmt.Errorf("postgres scan user error: %w", err)
+		}
+		users = append(users, &user)
+	}
+
+	if rows.Err() != nil {
+		return nil, fmt.Errorf("postgres rows error: %w", rows.Err())
+	}
+
+	return users, nil
+}

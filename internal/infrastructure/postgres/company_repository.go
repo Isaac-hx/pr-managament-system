@@ -45,11 +45,11 @@ func (r *CompanyRepository) FindAll(ctx context.Context, filter *domain.CompanyF
 		SELECT company_id, company_name
 		FROM companies
 		WHERE company_name ILIKE $1
-		ORDER BY company_name ` + filter.Order + `
+		ORDER BY company_name ` + filter.CompanyFilter.Order + `
 		LIMIT $2 OFFSET $3
 	`
 
-	rows, err := r.pool.Query(ctx, query, "%"+filter.Search+"%", filter.Limit, filter.Offset)
+	rows, err := r.pool.Query(ctx, query, "%"+filter.CompanyFilter.Search+"%", filter.CompanyFilter.Limit, filter.CompanyFilter.Offset)
 	if err != nil {
 		return nil, fmt.Errorf("postgres find all companies error: %w", err)
 	}
