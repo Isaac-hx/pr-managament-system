@@ -126,9 +126,9 @@ func (h *CompanyHandler) FindAllCompanies(w http.ResponseWriter, r *http.Request
 		response.Error(w, http.StatusBadRequest, "INVALID_REQUEST_QUERY", "invalid limit format", nil)
 		return
 	}
-
-	filter := domain.NewCompanyFilter(search, order, limitToInt, pageToInt)
-	companyData, err := h.CompanyService.FindAllCompanies(r.Context(), filter)
+	filter := domain.NewFilter(search, limitToInt, pageToInt, order)
+	companyFilter := domain.NewCompanyFilter(filter)
+	companyData, err := h.CompanyService.FindAllCompanies(r.Context(), companyFilter)
 	if err != nil {
 		MapDomainErrorToHTTP(w, h.logger, err)
 		return

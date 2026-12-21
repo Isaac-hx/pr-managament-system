@@ -74,6 +74,7 @@ func NewRouter(
 			v1.Route("/user", func(userRouter chi.Router) {
 				userRouter.Post("/", userHandler.CreateUser)
 				userRouter.Get("/{user_id}", userHandler.FindByUserID)
+				userRouter.Get("/", userHandler.FindAllUsers)
 			})
 
 		})

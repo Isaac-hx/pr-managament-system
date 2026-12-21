@@ -83,13 +83,14 @@ func main() {
 
 	//Add layer infrastructure
 	companyRepo := postgres.NewCompanyRepository(dbPool)
-
+	userRepo := postgres.NewUserRepository(dbPool)
 	//Add layer services/application (usecase)
 	companyService := application.NewServiceCompany(companyRepo, appLogger)
-
+	userService := application.NewUserService(appLogger, userRepo)
 	//Add layer adapters (HTTP)
 	companyHandler := handler.NewCompanyHandler(*companyService, appLogger)
-	router := interfacesHttp.NewRouter(companyHandler, appLogger)
+	userHandler := handler.NewUserHandler(*userService, appLogger)
+	router := interfacesHttp.NewRouter(companyHandler, userHandler, appLogger)
 	// -------------------------------------------------------------
 	// 5. Inisialisasi HTTP Server dengan Production Timeouts
 	// -------------------------------------------------------------

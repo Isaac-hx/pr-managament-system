@@ -13,19 +13,19 @@ type UserCommand struct {
 	Role     domain.Role
 }
 
-type Userservice struct {
+type UserService struct {
 	logger   *slog.Logger
 	userRepo domain.UserRepository
 }
 
-func NewUserService(logger *slog.Logger, userRepo domain.UserRepository) *Userservice {
-	return &Userservice{
+func NewUserService(logger *slog.Logger, userRepo domain.UserRepository) *UserService {
+	return &UserService{
 		logger:   logger,
 		userRepo: userRepo,
 	}
 }
 
-func (s *Userservice) CreateNewUser(ctx context.Context, cmd UserCommand) (*domain.User, error) {
+func (s *UserService) CreateNewUser(ctx context.Context, cmd UserCommand) (*domain.User, error) {
 	user, err := domain.NewUser(cmd.FullName, cmd.Role)
 	if err != nil {
 		s.logger.ErrorContext(ctx, "failed to create a user object", "error", err)
@@ -51,7 +51,7 @@ func (s *Userservice) CreateNewUser(ctx context.Context, cmd UserCommand) (*doma
 	return user, nil
 }
 
-func (s *Userservice) FindByUserID(ctx context.Context, userID uuid.UUID) (*domain.User, error) {
+func (s *UserService) FindByUserID(ctx context.Context, userID uuid.UUID) (*domain.User, error) {
 	user, err := s.userRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, domain.ErrUserNotFound) {
@@ -64,4 +64,15 @@ func (s *Userservice) FindByUserID(ctx context.Context, userID uuid.UUID) (*doma
 	}
 	return user, nil
 
+}
+
+func (s *UserService) FindAllUsers(ctx context.Context, filter *domain.UserFilter) ([]*domain.User, error) {
+	filter.UserFilter.Normalize()
+	usersData, err := s.userRepo.FindAll(ctx, filter)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "failed to find all users", "error", err)
+		return nil, err
+	}
+	s.logger.InfoContext(ctx, "success find all users", "count", len(usersData))
+	return usersData, nil
 }

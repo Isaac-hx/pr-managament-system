@@ -65,3 +65,6 @@ type UserRepository interface {
 
 	ExistByFullName(ctx context.Context, fullName string) (bool, error)
 }
+
+type PurchaseRequestDetailRepository interface {
+}

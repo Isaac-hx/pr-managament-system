@@ -6,14 +6,6 @@ import (
 	"uuid"
 )
 
-type UserFilter struct {
-	Search string
-	Role   Role
-	Limit  int
-	Offset int
-	Page   int
-}
-
 type Role string
 
 const (
@@ -57,4 +49,16 @@ func IsValidRole(r Role) error {
 		return nil
 	}
 	return ErrInvalidRole
+}
+
+type UserFilter struct {
+	UserFilter *Filter
+	Role       Role
+}
+
+func NewUserFilter(userFilter *Filter, role Role) *UserFilter {
+	return &UserFilter{
+		UserFilter: userFilter,
+		Role:       role,
+	}
 }

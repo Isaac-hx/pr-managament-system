@@ -8,17 +8,18 @@ import (
 	"pr-management-system/internal/domain"
 	"pr-management-system/internal/interfaces/http/dto"
 	"pr-management-system/pkg/response"
+	"strconv"
 	"uuid"
 )
 
 type UserHandler struct {
-	Userservice application.Userservice
+	UserService application.UserService
 	logger      *slog.Logger
 }
 
-func NewUserHandler(userService application.Userservice, logger *slog.Logger) *UserHandler {
+func NewUserHandler(userService application.UserService, logger *slog.Logger) *UserHandler {
 	return &UserHandler{
-		Userservice: userService,
+		UserService: userService,
 		logger:      logger,
 	}
 }
@@ -53,7 +54,7 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		Role:     domain.Role(req.Role),
 	}
 
-	userEntity, err := h.Userservice.CreateNewUser(r.Context(), cmd)
+	userEntity, err := h.UserService.CreateNewUser(r.Context(), cmd)
 	if err != nil {
 		MapDomainErrorToHTTP(w, h.logger, err)
 		return
@@ -90,11 +91,38 @@ func (h *UserHandler) FindByUserID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userData, err := h.Userservice.FindByUserID(r.Context(), userID)
+	userData, err := h.UserService.FindByUserID(r.Context(), userID)
 	if err != nil {
 		MapDomainErrorToHTTP(w, h.logger, err)
 		return
 	}
 
 	response.Success(w, http.StatusOK, "User has found", userData)
+}
+
+func (h *UserHandler) FindAllUsers(w http.ResponseWriter, r *http.Request) {
+	page := r.URL.Query().Get("page")
+	limit := r.URL.Query().Get("limit")
+	order := r.URL.Query().Get("order")
+	search := r.URL.Query().Get("search")
+	role := r.URL.Query().Get("role")
+
+	pageToInt, err := strconv.Atoi(page)
+	if err != nil {
+		response.Error(w, http.StatusBadRequest, "INVALID_REQUEST_PARAM", "invalid page format", nil)
+		return
+	}
+	limitToInt, err := strconv.Atoi(limit)
+	if err != nil {
+		response.Error(w, http.StatusBadRequest, "INVALID_REQUEST_PARAM", "invalid limit format", nil)
+		return
+	}
+
+	filter := domain.NewFilter(search, limitToInt, pageToInt, order)
+	userFilter := domain.NewUserFilter(filter, domain.Role(role))
+	users, err := h.UserService.FindAllUsers(r.Context(), userFilter)
+	if err != nil {
+		MapDomainErrorToHTTP(w, h.logger, err)
+	}
+	response.Success(w, http.StatusOK, "Users found successfully", users)
 }
