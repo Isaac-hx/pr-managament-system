@@ -5,6 +5,7 @@ import (
 	"strings"
 )
 
+// escape symbol
 var escapeSymbol = regexp.MustCompile(`<[^>]*>`)
 
 type Filter struct {
