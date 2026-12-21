@@ -45,6 +45,18 @@ func MapDomainErrorToHTTP(w http.ResponseWriter, logger *slog.Logger, err error)
 	case errors.Is(err, domain.ErrInvalidCompanyFilter):
 		response.Error(w, http.StatusBadRequest, "INVALID_QUERY_PARAMS", err.Error(), nil)
 
+	case errors.Is(err, domain.ErrEmptyBatch):
+		response.Error(w, http.StatusBadRequest, "EMPTY_BATCH", err.Error(), nil)
+
+	case errors.Is(err, domain.ErrInvalidQuantity):
+		response.Error(w, http.StatusBadRequest, "INVALID_QUANTITY", err.Error(), nil)
+
+	case errors.Is(err, domain.ErrInvalidPrice):
+		response.Error(w, http.StatusBadRequest, "INVALID_PRICE", err.Error(), nil)
+
+	case errors.Is(err, domain.ErrInvalidItemName):
+		response.Error(w, http.StatusBadRequest, "INVALID_ITEM_NAME", err.Error(), nil)
+
 	case errors.Is(err, domain.ErrCodeGenerationFailed):
 		logger.Error("critical code generation failure", "error", err)
 		response.Error(w, http.StatusInternalServerError, "CODE_GEN_FAILED", "Failed to generate short code, please try again", nil)

@@ -67,4 +67,5 @@ type UserRepository interface {
 }
 
 type PurchaseRequestDetailRepository interface {
+	SaveBatch(ctx context.Context, prDetails []*PurchaseRequestDetail) error
 }
