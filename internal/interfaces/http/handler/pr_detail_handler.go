@@ -69,7 +69,7 @@ func (h *PRDetailHandler) CreatePRBatch(w http.ResponseWriter, r *http.Request) 
 	res := make([]dto.PRDetailResponse, 0, len(prDetails))
 	for _, detail := range prDetails {
 		res = append(res, dto.PRDetailResponse{
-			PRDetailID:  detail.PRReqID,
+			PRDetailID:  detail.PRDetailID,
 			PRID:        detail.PRID,
 			ItemName:    detail.ItemName,
 			Quantity:    detail.Quantity,

@@ -9,7 +9,7 @@ import (
 )
 
 type PurchaseRequestDetail struct {
-	PRReqID     uuid.UUID        `json:"pr_req_id"`
+	PRDetailID  uuid.UUID        `json:"pr_req_id"`
 	PRID        uuid.UUID        `json:"pr_id"`
 	Description string           `json:"description"`
 	ItemName    string           `json:"item_name"`

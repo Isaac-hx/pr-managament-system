@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"pr-management-system/internal/domain"
+	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -42,4 +43,24 @@ func (pr *PRDetailRepository) SaveBatch(ctx context.Context, prDetails []*domain
 		}
 	}
 	return br.Close()
+}
+
+func (pr *PRDetailRepository) ExistPRDetailByID(ctx context.Context, prDetailID uuid.UUID) (bool, error) {
+	query := `SELECT EXISTS(SELECT 1 FROM purchase_requests_detail WHERE pr_detail_id = $1)`
+
+	var exist bool
+	err := pr.pool.QueryRow(ctx, query, prDetailID).Scan(&exist)
+	if err != nil {
+		return false, err
+	}
+	return exist, nil
+}
+func (pr *PRDetailRepository) FindByPRID(ctx context.Context, prDetailID uuid.UUID) (*domain.PurchaseRequestDetail, error) {
+	query := `SELECT pr_detail_id,pr_id,item_name,description,quantity,price_item,user_req,created_at FROM purchase_requests_detail WHERE pr_detail_id = $1`
+	var prDetail domain.PurchaseRequestDetail
+	err := pr.pool.QueryRow(ctx, query, prDetailID).Scan(&prDetail.PRDetailID, &prDetail.PRID, &prDetail.ItemName, &prDetail.Description, &prDetail.Quantity, &prDetail.PriceItem, &prDetail.UserReq, &prDetail.CreatedAt)
+	if err != nil {
+		return nil, err
+	}
+	return &prDetail, nil
 }
