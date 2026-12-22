@@ -49,4 +49,6 @@ var (
 	ErrUserNotFound = errors.New("user not found")
 
 	ErrUserAlreadyExists = errors.New("user already exist")
+
+	ErrEmptyBatch = errors.New("cannot insert empty batch")
 )

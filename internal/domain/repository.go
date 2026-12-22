@@ -67,4 +67,13 @@ type UserRepository interface {
 }
 
 type PurchaseRequestDetailRepository interface {
+	SaveBatch(ctx context.Context, prDetails []*PurchaseRequestDetail) error
+
+	ExistPRDetailByID(ctx context.Context, prDetailID uuid.UUID) (bool, error)
+
+	FindByPRID(ctx context.Context, prDetailID uuid.UUID) (*PurchaseRequestDetail, error)
+}
+
+type PurchaseRequestRepository interface {
+	Save(ctx context.Context, pr *PurchaseRequests) (uuid.UUID, error)
 }
