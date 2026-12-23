@@ -6,7 +6,7 @@ import (
 )
 
 // escape symbol
-var escapeSymbol = regexp.MustCompile(`<[^>]*>`)
+var escapeSymbol = regexp.MustCompile(`^[a-zA-Z0-9\s]+$`)
 
 type Filter struct {
 	Search string

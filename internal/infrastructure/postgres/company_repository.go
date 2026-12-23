@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"pr-management-system/internal/domain"
-	"uuid"
+	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -40,22 +42,47 @@ func (r *CompanyRepository) Save(ctx context.Context, company *domain.Company) e
 }
 
 func (r *CompanyRepository) FindAll(ctx context.Context, filter *domain.CompanyFilter) ([]*domain.Company, error) {
+	var (
+		args     []any
+		query    = `SELECT company_id, company_name FROM companies`
+		orderDir = "ASC"
+		limit    = 10
+		offset   = 0
+	)
 
-	query := `
-		SELECT company_id, company_name
-		FROM companies
-		WHERE company_name ILIKE $1
-		ORDER BY company_name ` + filter.CompanyFilter.Order + `
-		LIMIT $2 OFFSET $3
-	`
+	if filter != nil {
+		if search := strings.TrimSpace(filter.CompanyFilter.Search); search != "" {
+			query += fmt.Sprintf(" WHERE company_name ILIKE $%d", len(args)+1)
+			args = append(args, "%"+search+"%")
+		}
 
-	rows, err := r.pool.Query(ctx, query, "%"+filter.CompanyFilter.Search+"%", filter.CompanyFilter.Limit, filter.CompanyFilter.Offset)
+		if strings.EqualFold(strings.TrimSpace(string(filter.CompanyFilter.Order)), "desc") {
+			orderDir = "DESC"
+		}
+
+		if filter.CompanyFilter.Limit > 0 {
+			limit = filter.CompanyFilter.Limit
+		}
+		if filter.CompanyFilter.Offset > 0 {
+			offset = filter.CompanyFilter.Offset
+		}
+	}
+
+	query += fmt.Sprintf(
+		" ORDER BY company_name %s LIMIT $%d OFFSET $%d",
+		orderDir,
+		len(args)+1,
+		len(args)+2,
+	)
+	args = append(args, limit, offset)
+
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("postgres find all companies error: %w", err)
 	}
 	defer rows.Close()
 
-	var companies []*domain.Company
+	companies := make([]*domain.Company, 0)
 	for rows.Next() {
 		var company domain.Company
 		if err := rows.Scan(&company.CompanyID, &company.CompanyName); err != nil {
@@ -64,13 +91,12 @@ func (r *CompanyRepository) FindAll(ctx context.Context, filter *domain.CompanyF
 		companies = append(companies, &company)
 	}
 
-	if rows.Err() != nil {
-		return nil, fmt.Errorf("postgres rows error: %w", rows.Err())
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("postgres rows error: %w", err)
 	}
 
 	return companies, nil
 }
-
 func (r *CompanyRepository) FindByCompanyID(ctx context.Context, companyID uuid.UUID) (*domain.Company, error) {
 	query := `
 		SELECT company_id, company_name

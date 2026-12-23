@@ -9,7 +9,8 @@ import (
 	"pr-management-system/internal/interfaces/http/dto"
 	"pr-management-system/pkg/response"
 	"strconv"
-	"uuid"
+
+	"github.com/google/uuid"
 )
 
 type UserHandler struct {
@@ -24,13 +25,13 @@ func NewUserHandler(userService application.UserService, logger *slog.Logger) *U
 	}
 }
 
-// Create Company godoc
+// CreateUser godoc
 // @Summary      Create a User
 // @Description  Create a new user
 // @Tags         Users
 // @Accept       json
 // @Produce      json
-// @Param        request body dto.CompanyRequest true "Create a user request"
+// @Param        request body dto.UserRequest true "Create a user request"
 // @Success      201  {object}  response.Response{data=dto.UserResponse}
 // @Failure      400  {object}  response.Response
 // @Failure      409  {object}  response.Response
@@ -61,9 +62,9 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res := dto.UserResponse{
-		UserID:    userEntity.UserId,
+		UserID:    userEntity.UserID,
 		FullName:  userEntity.FullName,
-		Role:      userEntity.Role,
+		Role:      userEntity.RoleStatus,
 		CreatedAt: userEntity.CreatedAt,
 		UpdatedAt: userEntity.UpdatedAt,
 	}
@@ -78,20 +79,20 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 // @Accept       json
 // @Produce      json
 // @Param        user_id  path      string  true  "User ID (UUID)"
-// @Success      200  {object}  response.Response{data=dto.UserResponse}
+// @Success      200  {object}  response.Response{data=domain.User}
 // @Failure      400  {object}  response.Response
 // @Failure      404  {object}  response.Response
 // @Failure      500  {object}  response.Response
 // @Router       /api/v1/user/{user_id} [get]
 func (h *UserHandler) FindByUserID(w http.ResponseWriter, r *http.Request) {
 	rawID := r.PathValue("user_id")
-	userID, err := uuid.Parse(rawID)
+	UserID, err := uuid.Parse(rawID)
 	if err != nil {
 		response.Error(w, http.StatusBadRequest, "INVALID_REQUEST_PARAM", "invalid user_id format", nil)
 		return
 	}
 
-	userData, err := h.UserService.FindByUserID(r.Context(), userID)
+	userData, err := h.UserService.FindByUserID(r.Context(), UserID)
 	if err != nil {
 		MapDomainErrorToHTTP(w, h.logger, err)
 		return
@@ -100,6 +101,21 @@ func (h *UserHandler) FindByUserID(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, http.StatusOK, "User has found", userData)
 }
 
+// FindAllUsers godoc
+// @Summary      Find All Users
+// @Description  Find All Users
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        page    query     int     false  "Page number"
+// @Param        limit   query     int     false  "Number of items per page"
+// @Param        order   query     string  false  "Order by field"
+// @Param        search  query     string  false  "Search term"
+// @Param        role    query     string  false  "Filter by role (approver, requester, reviewer)"
+// @Success      200  {object}  response.Response{data=[]domain.User}
+// @Failure      400  {object}  response.Response
+// @Failure      500  {object}  response.Response
+// @Router       /api/v1/user [get]
 func (h *UserHandler) FindAllUsers(w http.ResponseWriter, r *http.Request) {
 	page := r.URL.Query().Get("page")
 	limit := r.URL.Query().Get("limit")
@@ -123,6 +139,7 @@ func (h *UserHandler) FindAllUsers(w http.ResponseWriter, r *http.Request) {
 	users, err := h.UserService.FindAllUsers(r.Context(), userFilter)
 	if err != nil {
 		MapDomainErrorToHTTP(w, h.logger, err)
+		return
 	}
 	response.Success(w, http.StatusOK, "Users found successfully", users)
 }

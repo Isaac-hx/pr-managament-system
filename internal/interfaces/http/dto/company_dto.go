@@ -2,7 +2,8 @@ package dto
 
 import (
 	"pr-management-system/internal/domain"
-	"uuid"
+
+	"github.com/google/uuid"
 )
 
 type CompanyRequest struct {

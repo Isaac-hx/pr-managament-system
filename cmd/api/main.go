@@ -19,9 +19,9 @@ import (
 	_ "pr-management-system/docs"
 )
 
-// @title           Production-Ready URL Shortener API
+// @title           Purchase Request Management API
 // @version         1.0
-// @description     RESTful API service untuk pemendekan tautan URL dengan Domain-Driven Design (DDD), Clean Architecture, Redis Caching, dan Rate Limiting.
+// @description     RESTful API service untuk manajemen Purchase Request (PR) dengan Domain-Driven Design (DDD) dan Clean Architecture.
 // @contact.name    Backend Engineering Team
 // @contact.email   dimasanandariyadi@gmail.com
 // @license.name    MIT
@@ -85,15 +85,18 @@ func main() {
 	companyRepo := postgres.NewCompanyRepository(dbPool)
 	userRepo := postgres.NewUserRepository(dbPool)
 	prDetailRepo := postgres.NewPurchaseRequestDetailRepo(dbPool)
+	prRepo := postgres.NewPRRepository(dbPool)
 	//Add layer services/application (usecase)
 	companyService := application.NewServiceCompany(companyRepo, appLogger)
 	userService := application.NewUserService(appLogger, userRepo)
 	prDetailService := application.NewPRDetailService(appLogger, prDetailRepo)
+	prService := application.NewPRService(prRepo, companyRepo, userRepo, *prDetailService, appLogger, dbPool)
 	//Add layer adapters (HTTP)
 	companyHandler := handler.NewCompanyHandler(*companyService, appLogger)
 	userHandler := handler.NewUserHandler(*userService, appLogger)
 	prDetailHandler := handler.NewPRDetailHandler(*prDetailService, appLogger)
-	router := interfacesHttp.NewRouter(companyHandler, prDetailHandler, userHandler, appLogger)
+	prHandler := handler.NewPRHandler(prService, appLogger)
+	router := interfacesHttp.NewRouter(companyHandler, prDetailHandler, prHandler, userHandler, appLogger)
 	// -------------------------------------------------------------
 	// 5. Inisialisasi HTTP Server dengan Production Timeouts
 	// -------------------------------------------------------------

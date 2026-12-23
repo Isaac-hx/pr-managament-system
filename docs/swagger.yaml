@@ -1,61 +1,162 @@
 basePath: /
 definitions:
-  dto.ShortenURLRequest:
-    properties:
-      custom_alias:
-        example: go-repo
-        type: string
-      expires_in:
-        description: 'Format durasi Go, contoh: "1h", "24h", "720h"'
-        example: 24h
-        type: string
-      original_url:
-        example: https://github.com/golang/go
-        type: string
-    type: object
-  dto.ShortenURLResponse:
+  domain.Role:
+    enum:
+    - approver
+    - requester
+    - reviewer
+    type: string
+    x-enum-varnames:
+    - RoleApprover
+    - RoleRequester
+    - RoleReviewer
+  domain.User:
     properties:
       created_at:
-        example: "2026-11-23T14:00:00Z"
         type: string
-      expires_at:
-        example: "2026-12-01T12:00:00Z"
+      full_name:
         type: string
-      original_url:
-        example: https://github.com/golang/go
+      role_status:
+        $ref: '#/definitions/domain.Role'
+      updated_at:
         type: string
-      short_code:
-        example: go-repo
-        type: string
-      short_url:
-        example: http://localhost:8080/go-repo
+      user_id:
         type: string
     type: object
-  dto.URLStatsResponse:
+  dto.CompanyRequest:
     properties:
-      click_count:
-        example: 142
+      company_name:
+        example: PT. INDOGUNA
+        type: string
+    required:
+    - company_name
+    type: object
+  dto.CompanyResponse:
+    properties:
+      company_id:
+        type: string
+      company_name:
+        example: PT. INDOGUNA
+        type: string
+    type: object
+  dto.PRDetailRequest:
+    properties:
+      description:
+        example: Untuk admin baru kandang
+        type: string
+      item_name:
+        example: PC-Rakitan
+        type: string
+      pr_id:
+        example: 12dqr-1341sd-21321d
+        type: string
+      price_item:
+        example: "10000"
+        type: string
+      quantity:
+        example: 2
         type: integer
+      user_req:
+        example: DIMAS - IT GADING
+        type: string
+    required:
+    - description
+    - item_name
+    - pr_id
+    - quantity
+    - user_req
+    type: object
+  dto.PRDetailResponse:
+    properties:
+      description:
+        example: Untuk admin baru kandang
+        type: string
+      item_name:
+        example: PC-Rakitan
+        type: string
+      pr_detail_id:
+        type: string
+      pr_id:
+        example: 12dqr-1341sd-21321d
+        type: string
+      price_item:
+        example: 10000
+        type: number
+      quantity:
+        example: 2
+        type: integer
+      user_req:
+        example: DIMAS - IT GADING
+        type: string
+    required:
+    - description
+    - item_name
+    - pr_detail_id
+    - pr_id
+    - quantity
+    - user_req
+    type: object
+  dto.PRRequest:
+    properties:
+      approver_id:
+        type: string
+      company_id:
+        type: string
+      description:
+        type: string
+      details:
+        items:
+          $ref: '#/definitions/dto.PRDetailRequest'
+        type: array
+      requester_id:
+        type: string
+    required:
+    - approver_id
+    - company_id
+    - description
+    - details
+    - requester_id
+    type: object
+  dto.PRResponse:
+    properties:
+      approver_id:
+        type: string
+      company_id:
+        type: string
       created_at:
-        example: "2026-11-23T14:00:00Z"
         type: string
-      expires_at:
-        example: "2026-12-01T12:00:00Z"
+      description:
         type: string
-      is_expired:
-        example: false
-        type: boolean
-      original_url:
-        example: https://github.com/golang/go
+      pr_id:
         type: string
-      short_code:
-        example: go-repo
-        type: string
-      short_url:
-        example: http://localhost:8080/go-repo
+      requester_id:
         type: string
       updated_at:
-        example: "2026-11-23T14:35:00Z"
+        type: string
+    type: object
+  dto.UserRequest:
+    properties:
+      full_name:
+        example: dimas ananda riyadi
+        type: string
+      role:
+        example: approval or requester
+        type: string
+    required:
+    - full_name
+    - role
+    type: object
+  dto.UserResponse:
+    properties:
+      created_at:
+        type: string
+      full_name:
+        type: string
+      role:
+        $ref: '#/definitions/domain.Role'
+      updated_at:
+        type: string
+      user_id:
         type: string
     type: object
   response.ErrorInfo:
@@ -77,58 +178,73 @@ definitions:
 host: localhost:8080
 info:
   contact:
-    email: backend@example.com
+    email: dimasanandariyadi@gmail.com
     name: Backend Engineering Team
-  description: RESTful API service untuk pemendekan tautan URL dengan Domain-Driven
-    Design (DDD), Clean Architecture, Redis Caching, dan Rate Limiting.
+  description: RESTful API service untuk manajemen Purchase Request (PR) dengan Domain-Driven
+    Design (DDD) dan Clean Architecture.
   license:
     name: MIT
-  title: Production-Ready URL Shortener API
+  title: Purchase Request Management API
   version: "1.0"
 paths:
-  /{code}:
+  /api/v1/company:
     get:
-      description: Mengarahkan short code ke original URL target menggunakan HTTP
-        302 Found (dengan Redis Cache-Aside)
+      consumes:
+      - application/json
+      description: Find All Companies
       parameters:
-      - description: Short Code URL
-        in: path
-        name: code
-        required: true
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Number of items per page
+        in: query
+        name: limit
+        type: integer
+      - description: Order by field
+        in: query
+        name: order
         type: string
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
       responses:
-        "302":
-          description: Redirected to original URL
+        "200":
+          description: OK
           schema:
-            type: string
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/response.Response'
-        "410":
-          description: Gone
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.CompanyResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
           schema:
             $ref: '#/definitions/response.Response'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/response.Response'
-      summary: Redirect short URL to original destination
+      summary: Find All Companies
       tags:
-      - Redirect
-  /api/v1/shorten:
+      - Companies
     post:
       consumes:
       - application/json
-      description: Membuat short URL baru dengan opsi custom alias dan waktu kedaluwarsa
-        (TTL)
+      description: Create a new company name
       parameters:
-      - description: Data URL yang akan dipendekkan
+      - description: Create a company request
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/dto.ShortenURLRequest'
+          $ref: '#/definitions/dto.CompanyRequest'
       produces:
       - application/json
       responses:
@@ -139,7 +255,7 @@ paths:
             - $ref: '#/definitions/response.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.ShortenURLResponse'
+                  $ref: '#/definitions/dto.CompanyResponse'
               type: object
         "400":
           description: Bad Request
@@ -153,17 +269,18 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/response.Response'
-      summary: Shorten a long URL
+      summary: Create a Company
       tags:
-      - URLs
-  /api/v1/urls/{code}/stats:
+      - Companies
+  /api/v1/company/{company_id}:
     get:
-      description: Mengambil statistik URL mencakup jumlah klik, status masa berlaku,
-        dan timestamp pembuatan
+      consumes:
+      - application/json
+      description: Find Company By ID
       parameters:
-      - description: Short Code URL
+      - description: Company ID (UUID)
         in: path
-        name: code
+        name: company_id
         required: true
         type: string
       produces:
@@ -176,8 +293,12 @@ paths:
             - $ref: '#/definitions/response.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.URLStatsResponse'
+                  $ref: '#/definitions/dto.CompanyResponse'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
         "404":
           description: Not Found
           schema:
@@ -186,9 +307,214 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/response.Response'
-      summary: Get URL Analytics & Statistics
+      summary: Find Company By ID
       tags:
-      - URLs
+      - Companies
+  /api/v1/pr-detail/batch:
+    post:
+      consumes:
+      - application/json
+      description: Create multiple purchase request detail items in a single batch
+      parameters:
+      - description: Create PR details batch request
+        in: body
+        name: request
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/dto.PRDetailRequest'
+          type: array
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.PRDetailResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Create Purchase Request Details in Batch
+      tags:
+      - PurchaseRequestDetails
+  /api/v1/purchase-request:
+    post:
+      consumes:
+      - application/json
+      description: Create a purchase request with its detail items
+      parameters:
+      - description: Create a purchase request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.PRRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PRResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Create a Purchase Request
+      tags:
+      - Purchase Requests
+  /api/v1/user:
+    get:
+      consumes:
+      - application/json
+      description: Find All Users
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Number of items per page
+        in: query
+        name: limit
+        type: integer
+      - description: Order by field
+        in: query
+        name: order
+        type: string
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Filter by role (approver, requester, reviewer)
+        in: query
+        name: role
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.User'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Find All Users
+      tags:
+      - Users
+    post:
+      consumes:
+      - application/json
+      description: Create a new user
+      parameters:
+      - description: Create a user request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Create a User
+      tags:
+      - Users
+  /api/v1/user/{user_id}:
+    get:
+      consumes:
+      - application/json
+      description: Find User By ID
+      parameters:
+      - description: User ID (UUID)
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Find User By ID
+      tags:
+      - Users
 schemes:
 - http
 - https

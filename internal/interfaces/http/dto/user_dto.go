@@ -4,7 +4,8 @@ import (
 	"pr-management-system/internal/domain"
 	"strings"
 	"time"
-	"uuid"
+
+	"github.com/google/uuid"
 )
 
 type UserRequest struct {

@@ -3,7 +3,8 @@ package domain
 import (
 	"strings"
 	"time"
-	"uuid"
+
+	"github.com/google/uuid"
 )
 
 type Role string
@@ -11,14 +12,15 @@ type Role string
 const (
 	RoleApprover  Role = "approver"
 	RoleRequester Role = "requester"
+	RoleReviewer  Role = "reviewer"
 )
 
 type User struct {
-	UserId    uuid.UUID `json:"user_id"`
-	FullName  string    `json:"full_name"`
-	Role      Role      `json:"role"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	UserID     uuid.UUID `json:"user_id"`
+	FullName   string    `json:"full_name"`
+	RoleStatus Role      `json:"role_status"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 func NewUser(fullName string, role Role) (*User, error) {
@@ -31,13 +33,14 @@ func NewUser(fullName string, role Role) (*User, error) {
 	}
 
 	return &User{
-		FullName: lowerFullName,
-		Role:     role,
+		FullName:   lowerFullName,
+		RoleStatus: role,
 	}, nil
 }
 
 func ValidateFullName(fullName string) error {
-	if fullName == "" || !escapeSymbol.MatchString(fullName) {
+	trimmed := strings.TrimSpace(fullName)
+	if trimmed == "" || !escapeSymbol.MatchString(trimmed) {
 		return ErrInvalidFullName
 	}
 	return nil
@@ -45,7 +48,7 @@ func ValidateFullName(fullName string) error {
 
 func IsValidRole(r Role) error {
 	switch r {
-	case RoleApprover, RoleRequester:
+	case RoleApprover, RoleRequester, RoleReviewer:
 		return nil
 	}
 	return ErrInvalidRole

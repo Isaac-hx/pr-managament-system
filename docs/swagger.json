@@ -5,11 +5,11 @@
     ],
     "swagger": "2.0",
     "info": {
-        "description": "RESTful API service untuk pemendekan tautan URL dengan Domain-Driven Design (DDD), Clean Architecture, Redis Caching, dan Rate Limiting.",
-        "title": "Production-Ready URL Shortener API",
+        "description": "RESTful API service untuk manajemen Purchase Request (PR) dengan Domain-Driven Design (DDD) dan Clean Architecture.",
+        "title": "Purchase Request Management API",
         "contact": {
             "name": "Backend Engineering Team",
-            "email": "backend@example.com"
+            "email": "dimasanandariyadi@gmail.com"
         },
         "license": {
             "name": "MIT"
@@ -19,9 +19,9 @@
     "host": "localhost:8080",
     "basePath": "/",
     "paths": {
-        "/api/v1/shorten": {
-            "post": {
-                "description": "Membuat short URL baru dengan opsi custom alias dan waktu kedaluwarsa (TTL)",
+        "/api/v1/company": {
+            "get": {
+                "description": "Find All Companies",
                 "consumes": [
                     "application/json"
                 ],
@@ -29,17 +29,91 @@
                     "application/json"
                 ],
                 "tags": [
-                    "URLs"
+                    "Companies"
                 ],
-                "summary": "Shorten a long URL",
+                "summary": "Find All Companies",
                 "parameters": [
                     {
-                        "description": "Data URL yang akan dipendekkan",
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of items per page",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Order by field",
+                        "name": "order",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.CompanyResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Create a new company name",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Companies"
+                ],
+                "summary": "Create a Company",
+                "parameters": [
+                    {
+                        "description": "Create a company request",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.ShortenURLRequest"
+                            "$ref": "#/definitions/dto.CompanyRequest"
                         }
                     }
                 ],
@@ -55,7 +129,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.ShortenURLResponse"
+                                            "$ref": "#/definitions/dto.CompanyResponse"
                                         }
                                     }
                                 }
@@ -83,21 +157,24 @@
                 }
             }
         },
-        "/api/v1/urls/{code}/stats": {
+        "/api/v1/company/{company_id}": {
             "get": {
-                "description": "Mengambil statistik URL mencakup jumlah klik, status masa berlaku, dan timestamp pembuatan",
+                "description": "Find Company By ID",
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "URLs"
+                    "Companies"
                 ],
-                "summary": "Get URL Analytics \u0026 Statistics",
+                "summary": "Find Company By ID",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Short Code URL",
-                        "name": "code",
+                        "description": "Company ID (UUID)",
+                        "name": "company_id",
                         "in": "path",
                         "required": true
                     }
@@ -114,11 +191,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.URLStatsResponse"
+                                            "$ref": "#/definitions/dto.CompanyResponse"
                                         }
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
                         }
                     },
                     "404": {
@@ -136,27 +219,117 @@
                 }
             }
         },
-        "/{code}": {
-            "get": {
-                "description": "Mengarahkan short code ke original URL target menggunakan HTTP 302 Found (dengan Redis Cache-Aside)",
-                "tags": [
-                    "Redirect"
+        "/api/v1/pr-detail/batch": {
+            "post": {
+                "description": "Create multiple purchase request detail items in a single batch",
+                "consumes": [
+                    "application/json"
                 ],
-                "summary": "Redirect short URL to original destination",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "PurchaseRequestDetails"
+                ],
+                "summary": "Create Purchase Request Details in Batch",
                 "parameters": [
                     {
-                        "type": "string",
-                        "description": "Short Code URL",
-                        "name": "code",
-                        "in": "path",
-                        "required": true
+                        "description": "Create PR details batch request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.PRDetailRequest"
+                            }
+                        }
                     }
                 ],
                 "responses": {
-                    "302": {
-                        "description": "Redirected to original URL",
+                    "201": {
+                        "description": "Created",
                         "schema": {
-                            "type": "string"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.PRDetailResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/purchase-request": {
+            "post": {
+                "description": "Create a purchase request with its detail items",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Purchase Requests"
+                ],
+                "summary": "Create a Purchase Request",
+                "parameters": [
+                    {
+                        "description": "Create a purchase request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.PRRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PRResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
                         }
                     },
                     "404": {
@@ -165,8 +338,208 @@
                             "$ref": "#/definitions/response.Response"
                         }
                     },
-                    "410": {
-                        "description": "Gone",
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/user": {
+            "get": {
+                "description": "Find All Users",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Find All Users",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of items per page",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Order by field",
+                        "name": "order",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by role (approver, requester, reviewer)",
+                        "name": "role",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/domain.User"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Create a new user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Create a User",
+                "parameters": [
+                    {
+                        "description": "Create a user request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UserRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/user/{user_id}": {
+            "get": {
+                "description": "Find User By ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Find User By ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID (UUID)",
+                        "name": "user_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.User"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/response.Response"
                         }
@@ -182,83 +555,229 @@
         }
     },
     "definitions": {
-        "dto.ShortenURLRequest": {
-            "type": "object",
-            "properties": {
-                "custom_alias": {
-                    "type": "string",
-                    "example": "go-repo"
-                },
-                "expires_in": {
-                    "description": "Format durasi Go, contoh: \"1h\", \"24h\", \"720h\"",
-                    "type": "string",
-                    "example": "24h"
-                },
-                "original_url": {
-                    "type": "string",
-                    "example": "https://github.com/golang/go"
-                }
-            }
+        "domain.Role": {
+            "type": "string",
+            "enum": [
+                "approver",
+                "requester",
+                "reviewer"
+            ],
+            "x-enum-varnames": [
+                "RoleApprover",
+                "RoleRequester",
+                "RoleReviewer"
+            ]
         },
-        "dto.ShortenURLResponse": {
+        "domain.User": {
             "type": "object",
             "properties": {
                 "created_at": {
-                    "type": "string",
-                    "example": "2026-11-23T14:00:00Z"
+                    "type": "string"
                 },
-                "expires_at": {
-                    "type": "string",
-                    "example": "2026-12-01T12:00:00Z"
+                "full_name": {
+                    "type": "string"
                 },
-                "original_url": {
-                    "type": "string",
-                    "example": "https://github.com/golang/go"
-                },
-                "short_code": {
-                    "type": "string",
-                    "example": "go-repo"
-                },
-                "short_url": {
-                    "type": "string",
-                    "example": "http://localhost:8080/go-repo"
-                }
-            }
-        },
-        "dto.URLStatsResponse": {
-            "type": "object",
-            "properties": {
-                "click_count": {
-                    "type": "integer",
-                    "example": 142
-                },
-                "created_at": {
-                    "type": "string",
-                    "example": "2026-11-23T14:00:00Z"
-                },
-                "expires_at": {
-                    "type": "string",
-                    "example": "2026-12-01T12:00:00Z"
-                },
-                "is_expired": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "original_url": {
-                    "type": "string",
-                    "example": "https://github.com/golang/go"
-                },
-                "short_code": {
-                    "type": "string",
-                    "example": "go-repo"
-                },
-                "short_url": {
-                    "type": "string",
-                    "example": "http://localhost:8080/go-repo"
+                "role_status": {
+                    "$ref": "#/definitions/domain.Role"
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.CompanyRequest": {
+            "type": "object",
+            "required": [
+                "company_name"
+            ],
+            "properties": {
+                "company_name": {
                     "type": "string",
-                    "example": "2026-11-23T14:35:00Z"
+                    "example": "PT. INDOGUNA"
+                }
+            }
+        },
+        "dto.CompanyResponse": {
+            "type": "object",
+            "properties": {
+                "company_id": {
+                    "type": "string"
+                },
+                "company_name": {
+                    "type": "string",
+                    "example": "PT. INDOGUNA"
+                }
+            }
+        },
+        "dto.PRDetailRequest": {
+            "type": "object",
+            "required": [
+                "description",
+                "item_name",
+                "pr_id",
+                "quantity",
+                "user_req"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "example": "Untuk admin baru kandang"
+                },
+                "item_name": {
+                    "type": "string",
+                    "example": "PC-Rakitan"
+                },
+                "pr_id": {
+                    "type": "string",
+                    "example": "12dqr-1341sd-21321d"
+                },
+                "price_item": {
+                    "type": "string",
+                    "example": "10000"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "user_req": {
+                    "type": "string",
+                    "example": "DIMAS - IT GADING"
+                }
+            }
+        },
+        "dto.PRDetailResponse": {
+            "type": "object",
+            "required": [
+                "description",
+                "item_name",
+                "pr_detail_id",
+                "pr_id",
+                "quantity",
+                "user_req"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "example": "Untuk admin baru kandang"
+                },
+                "item_name": {
+                    "type": "string",
+                    "example": "PC-Rakitan"
+                },
+                "pr_detail_id": {
+                    "type": "string"
+                },
+                "pr_id": {
+                    "type": "string",
+                    "example": "12dqr-1341sd-21321d"
+                },
+                "price_item": {
+                    "type": "number",
+                    "example": 10000
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "user_req": {
+                    "type": "string",
+                    "example": "DIMAS - IT GADING"
+                }
+            }
+        },
+        "dto.PRRequest": {
+            "type": "object",
+            "required": [
+                "approver_id",
+                "company_id",
+                "description",
+                "details",
+                "requester_id"
+            ],
+            "properties": {
+                "approver_id": {
+                    "type": "string"
+                },
+                "company_id": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "details": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PRDetailRequest"
+                    }
+                },
+                "requester_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PRResponse": {
+            "type": "object",
+            "properties": {
+                "approver_id": {
+                    "type": "string"
+                },
+                "company_id": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "pr_id": {
+                    "type": "string"
+                },
+                "requester_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.UserRequest": {
+            "type": "object",
+            "required": [
+                "full_name",
+                "role"
+            ],
+            "properties": {
+                "full_name": {
+                    "type": "string",
+                    "example": "dimas ananda riyadi"
+                },
+                "role": {
+                    "type": "string",
+                    "example": "approval or requester"
+                }
+            }
+        },
+        "dto.UserResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "full_name": {
+                    "type": "string"
+                },
+                "role": {
+                    "$ref": "#/definitions/domain.Role"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
                 }
             }
         },

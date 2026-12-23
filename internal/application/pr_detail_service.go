@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 	"pr-management-system/internal/domain"
-	"uuid"
+
+	"github.com/google/uuid"
 
 	"github.com/shopspring/decimal"
 )

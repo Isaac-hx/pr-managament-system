@@ -1,8 +1,10 @@
 package domain
 
 import (
+	"html"
 	"strings"
-	"uuid"
+
+	"github.com/google/uuid"
 )
 
 // Struct object for company data
@@ -45,7 +47,7 @@ func NormalizeAndValidateCompanyName(rawName string) (string, error) {
 		upper = "PT " + upper
 	}
 
-	return upper, nil
+	return html.EscapeString(upper), nil
 }
 
 //type object of company filter

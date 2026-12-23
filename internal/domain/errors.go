@@ -28,7 +28,7 @@ var (
 	ErrInvalidCompanyName = errors.New("invalid company name; only alphanumeric characters are allowed and it must not be blank")
 
 	//ErrinvalidRole terjadi jika role tidak valid
-	ErrInvalidRole = errors.New("invalid role; only approver and requester are allowed")
+	ErrInvalidRole = errors.New("invalid role; only approver,reviewer,and requester are allowed")
 
 	//ErrInvalidFullName terjadi jika full name tidak valid
 	ErrInvalidFullName = errors.New("invalid full name; only alphanumeric characters are allowed and it must not be blank")

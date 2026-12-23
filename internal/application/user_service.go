@@ -5,7 +5,8 @@ import (
 	"errors"
 	"log/slog"
 	"pr-management-system/internal/domain"
-	"uuid"
+
+	"github.com/google/uuid"
 )
 
 type UserCommand struct {
@@ -47,19 +48,19 @@ func (s *UserService) CreateNewUser(ctx context.Context, cmd UserCommand) (*doma
 		return nil, err
 	}
 
-	s.logger.InfoContext(ctx, "success create a user", "user_id", user.UserId, "full_name", user.FullName)
+	s.logger.InfoContext(ctx, "success create a user", "user_id", user.UserID, "full_name", user.FullName)
 	return user, nil
 }
 
-func (s *UserService) FindByUserID(ctx context.Context, userID uuid.UUID) (*domain.User, error) {
-	user, err := s.userRepo.FindByUserID(ctx, userID)
+func (s *UserService) FindByUserID(ctx context.Context, UserID uuid.UUID) (*domain.User, error) {
+	user, err := s.userRepo.FindByUserID(ctx, UserID)
 	if err != nil {
 		if errors.Is(err, domain.ErrUserNotFound) {
-			s.logger.ErrorContext(ctx, "failed to read data, no rows match to user_id", "user_id", userID, "error", err)
+			s.logger.ErrorContext(ctx, "failed to read data, no rows match to user_id", "user_id", UserID, "error", err)
 			return nil, err
 
 		}
-		s.logger.ErrorContext(ctx, "failed to read user_id", "user_id", userID, "error", err)
+		s.logger.ErrorContext(ctx, "failed to read user_id", "user_id", UserID, "error", err)
 		return nil, err
 	}
 	return user, nil

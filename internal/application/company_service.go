@@ -6,7 +6,8 @@ import (
 	"log/slog"
 	"pr-management-system/internal/domain"
 	"strings"
-	"uuid"
+
+	"github.com/google/uuid"
 )
 
 type CompanyCommand struct {

@@ -23,6 +23,7 @@ import (
 func NewRouter(
 	companyHandler *handler.CompanyHandler,
 	prDetailHandler *handler.PRDetailHandler,
+	prHandler *handler.PRHandler,
 	userHandler *handler.UserHandler,
 	logger *slog.Logger,
 ) http.Handler {
@@ -77,8 +78,11 @@ func NewRouter(
 				userRouter.Get("/{user_id}", userHandler.FindByUserID)
 				userRouter.Get("/", userHandler.FindAllUsers)
 			})
-			v1.Route("/pr-details", func(prDetailRouter chi.Router) {
-				prDetailRouter.Post("/", prDetailHandler.CreatePRBatch)
+			v1.Route("/purchase-request", func(prRouter chi.Router) {
+				prRouter.Post("/", prHandler.CreatePR)
+			})
+			v1.Route("/pr-detail", func(prDetailRouter chi.Router) {
+				prDetailRouter.Post("/batch", prDetailHandler.CreatePRBatch)
 			})
 		})
 

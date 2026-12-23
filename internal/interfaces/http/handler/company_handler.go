@@ -9,7 +9,8 @@ import (
 	"pr-management-system/internal/interfaces/http/dto"
 	"pr-management-system/pkg/response"
 	"strconv"
-	"uuid"
+
+	"github.com/google/uuid"
 )
 
 type CompanyHandler struct {
@@ -106,7 +107,7 @@ func (h *CompanyHandler) FindCompanyByID(w http.ResponseWriter, r *http.Request)
 // @Param        limit   query     int  false  "Number of items per page"
 // @Param        order   query     string  false  "Order by field"
 // @Param        search  query     string  false  "Search term"
-// @Success      200  {object}  response.Response{data=dto.CompanyResponse}
+// @Success      200  {object}  response.Response{data=[]dto.CompanyResponse}
 // @Failure      400  {object}  response.Response
 // @Failure      500  {object}  response.Response
 // @Router       /api/v1/company [get]

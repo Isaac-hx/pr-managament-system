@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 	"pr-management-system/internal/domain"
-	"uuid"
+
+	"github.com/google/uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,12 +26,12 @@ func (pr *PRDetailRepository) SaveBatch(ctx context.Context, prDetails []*domain
 	batch := &pgx.Batch{}
 	query :=
 		`
-		INSERT INTO purchase_requests_detail(pr_id,item_name,description,quantity,price_item,user_req)
+		INSERT INTO purchase_requests_detail(pr_id,description,item_name,quantity,user_req,price_item)
 		VALUES($1,$2,$3,$4,$5,$6)
 	`
 
 	for _, item := range prDetails {
-		batch.Queue(query, item.PRID, item.ItemName, item.Description, item.Quantity, item.PriceItem, item.UserReq)
+		batch.Queue(query, item.PRID, item.Description, item.ItemName, item.Quantity, item.UserReq, item.PriceItem)
 	}
 	br := pr.pool.SendBatch(ctx, batch)
 	defer br.Close()
@@ -46,7 +47,7 @@ func (pr *PRDetailRepository) SaveBatch(ctx context.Context, prDetails []*domain
 }
 
 func (pr *PRDetailRepository) ExistPRDetailByID(ctx context.Context, prDetailID uuid.UUID) (bool, error) {
-	query := `SELECT EXISTS(SELECT 1 FROM purchase_requests_detail WHERE pr_detail_id = $1)`
+	query := `SELECT EXISTS(SELECT 1 FROM purchase_requests_detail WHERE pr_req_id = $1)`
 
 	var exist bool
 	err := pr.pool.QueryRow(ctx, query, prDetailID).Scan(&exist)
@@ -56,7 +57,7 @@ func (pr *PRDetailRepository) ExistPRDetailByID(ctx context.Context, prDetailID 
 	return exist, nil
 }
 func (pr *PRDetailRepository) FindByPRID(ctx context.Context, prDetailID uuid.UUID) (*domain.PurchaseRequestDetail, error) {
-	query := `SELECT pr_detail_id,pr_id,item_name,description,quantity,price_item,user_req,created_at FROM purchase_requests_detail WHERE pr_detail_id = $1`
+	query := `SELECT pr_req_id, pr_id, item_name, specification, quantity, price_item, user_req, created_at FROM purchase_requests_detail WHERE pr_id = $1`
 	var prDetail domain.PurchaseRequestDetail
 	err := pr.pool.QueryRow(ctx, query, prDetailID).Scan(&prDetail.PRDetailID, &prDetail.PRID, &prDetail.ItemName, &prDetail.Description, &prDetail.Quantity, &prDetail.PriceItem, &prDetail.UserReq, &prDetail.CreatedAt)
 	if err != nil {

@@ -3,7 +3,8 @@ package domain
 import (
 	"context"
 	"time"
-	"uuid"
+
+	"github.com/google/uuid"
 )
 
 // URLRepository mendefinisikan interface persistensi database untuk entitas URL.
@@ -59,9 +60,9 @@ type UserRepository interface {
 
 	FindAll(ctx context.Context, filter *UserFilter) ([]*User, error)
 
-	FindByUserID(ctx context.Context, userID uuid.UUID) (*User, error)
+	FindByUserID(ctx context.Context, UserID uuid.UUID) (*User, error)
 
-	ExistByUserID(ctx context.Context, userID uuid.UUID) (bool, error)
+	ExistByUserID(ctx context.Context, UserID uuid.UUID) (bool, error)
 
 	ExistByFullName(ctx context.Context, fullName string) (bool, error)
 }

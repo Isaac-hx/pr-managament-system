@@ -3,7 +3,8 @@ package domain
 import (
 	"html"
 	"time"
-	"uuid"
+
+	"github.com/google/uuid"
 
 	"github.com/shopspring/decimal"
 )
@@ -49,7 +50,7 @@ func ValidateQuantity(quantity int) error {
 }
 
 func ValidatePrice(priceItem *decimal.Decimal) error {
-	if priceItem.LessThanOrEqual(decimal.Zero) {
+	if priceItem == nil || priceItem.LessThanOrEqual(decimal.Zero) {
 		return ErrInvalidPrice
 	}
 	return nil
