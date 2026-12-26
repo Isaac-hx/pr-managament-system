@@ -58,17 +58,14 @@ func (u *UserRepository) FindByUserID(ctx context.Context, UserID uuid.UUID) (*d
 	return &user, nil
 }
 
-func (u *UserRepository) ExistByUserID(ctx context.Context, UserID uuid.UUID) (bool, error) {
+func (u *UserRepository) ExistByUserID(ctx context.Context, UserID uuid.UUID, RoleUser domain.Role) (bool, error) {
 	query :=
 		`
-	SELECT EXISTS(SELECT 1 FROM users WHERE user_id =$1)
+	SELECT EXISTS(SELECT 1 FROM users WHERE user_id=$1 AND role_status=$2)
 	`
 	var exist bool
-	err := u.pool.QueryRow(ctx, query, UserID).Scan(&exist)
+	err := u.pool.QueryRow(ctx, query, UserID, RoleUser).Scan(&exist)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return false, domain.ErrUserNotFound
-		}
 		return false, fmt.Errorf("failed to find user: %w", err)
 	}
 	return exist, nil

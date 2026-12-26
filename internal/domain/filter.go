@@ -30,8 +30,8 @@ func (f *Filter) Normalize() {
 
 	//cut all blank space in search
 	f.Search = strings.TrimSpace(f.Search)
-	//sanitize input search
-	if escapeSymbol.MatchString(f.Search) {
+	//sanitize input search: clear values that contain unsupported symbols
+	if f.Search != "" && !escapeSymbol.MatchString(f.Search) {
 		f.Search = ""
 	}
 	if f.Order != "asc" && f.Order != "desc" {

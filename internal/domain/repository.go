@@ -62,7 +62,7 @@ type UserRepository interface {
 
 	FindByUserID(ctx context.Context, UserID uuid.UUID) (*User, error)
 
-	ExistByUserID(ctx context.Context, UserID uuid.UUID) (bool, error)
+	ExistByUserID(ctx context.Context, UserID uuid.UUID, RoleStatus Role) (bool, error)
 
 	ExistByFullName(ctx context.Context, fullName string) (bool, error)
 }
@@ -77,4 +77,6 @@ type PurchaseRequestDetailRepository interface {
 
 type PurchaseRequestRepository interface {
 	Save(ctx context.Context, pr *PurchaseRequests) (uuid.UUID, error)
+
+	FindAll(ctx context.Context, prFilter *PRFilter) ([]*PurchaseRequestListsItem, error)
 }

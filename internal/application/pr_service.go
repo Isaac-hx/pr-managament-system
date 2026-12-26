@@ -18,6 +18,7 @@ type PRCommand struct {
 	ApproverID  uuid.UUID
 	ReviewerID  uuid.UUID
 	Description string
+	StatusPR    domain.StatusPR
 }
 
 type PRService struct {
@@ -42,44 +43,93 @@ func NewPRService(prRepository domain.PurchaseRequestRepository, companyReposito
 
 func (s *PRService) CreatePurchaseRequest(ctx context.Context, cmdPR PRCommand, cmdPRDetail []PRDetailCommand) (*domain.PurchaseRequests, error) {
 
-	newPR := domain.NewPurchaseRequest(cmdPR.CompanyID, cmdPR.RequesterID, cmdPR.ReviewerID, cmdPR.ApproverID, cmdPR.Description)
-
-	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{})
+	newPR, err := domain.NewPurchaseRequest(cmdPR.CompanyID, cmdPR.RequesterID, cmdPR.ReviewerID, cmdPR.ApproverID, cmdPR.Description, cmdPR.StatusPR)
 	if err != nil {
+		s.appLogger.ErrorContext(ctx, "Failed to save data PR", "error", err)
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	var tx pgx.Tx
+	if s.pool != nil {
+		var err error
+		tx, err = s.pool.BeginTx(ctx, pgx.TxOptions{})
+		if err != nil {
+			s.appLogger.ErrorContext(ctx, "Failed to save data PR", "error", err)
+			return nil, err
+		}
+		defer tx.Rollback(ctx)
+	}
 
 	//check if companyID exist
 	isCompanyIDExist, err := s.CompanyRepository.ExistsCompanyByID(ctx, newPR.CompanyID)
 	if err != nil {
+		s.appLogger.ErrorContext(ctx, "Failed to save data PR", "error", err)
+
 		return nil, err
 	}
 	if !isCompanyIDExist {
+		s.appLogger.ErrorContext(ctx, "Failed to save data PR", "error", domain.ErrCompanyNotFound)
 		return nil, domain.ErrCompanyNotFound
 	}
 
 	//check if requesterID exist
-	isRequesterIDExist, err := s.UserRepository.ExistByUserID(ctx, newPR.RequesterID)
+	isRequesterIDExist, err := s.UserRepository.ExistByUserID(ctx, newPR.RequesterID, domain.RoleRequester)
 	if err != nil {
+		s.appLogger.ErrorContext(
+			ctx, "Failed to save data PR",
+			"error", err,
+			"requester_id", newPR.RequesterID)
+
 		return nil, err
 	}
 	if !isRequesterIDExist {
+		s.appLogger.ErrorContext(ctx, "Failed to save data PR",
+			"error", domain.ErrUserNotFound,
+			"requester_id", newPR.RequesterID)
+		return nil, domain.ErrUserNotFound
+	}
+
+	//check if reviewerID is exist
+	//check if requesterID exist
+	isReviewerIDExist, err := s.UserRepository.ExistByUserID(ctx, newPR.ReviewerID, domain.RoleReviewer)
+	if err != nil {
+		s.appLogger.ErrorContext(
+			ctx, "Failed to save data PR",
+			"error", err,
+			"reviewer_id", newPR.ReviewerID,
+		)
+
+		return nil, err
+	}
+	if !isReviewerIDExist {
+		s.appLogger.ErrorContext(ctx, "Failed to save data PR",
+			"error", domain.ErrUserNotFound,
+			"reviewer_id", newPR.ReviewerID)
+
 		return nil, domain.ErrUserNotFound
 	}
 
 	//check if approverID exist
-	isApproverIDExist, err := s.UserRepository.ExistByUserID(ctx, newPR.ApproverID)
+	isApproverIDExist, err := s.UserRepository.ExistByUserID(ctx, newPR.ApproverID, domain.RoleApprover)
 	if err != nil {
+		s.appLogger.ErrorContext(ctx,
+			"Failed to save data PR",
+			"error", err,
+			"approver_id", newPR.ApproverID,
+		)
 		return nil, err
 	}
 	if !isApproverIDExist {
+		s.appLogger.ErrorContext(
+			ctx, "Failed to save data PR",
+			"error", domain.ErrUserNotFound,
+			"approver_id", newPR.ApproverID)
 		return nil, domain.ErrUserNotFound
 	}
 
 	// Save the purchase request
 	prID, err := s.PRRepository.Save(ctx, newPR)
 	if err != nil {
+		s.appLogger.ErrorContext(ctx, "Failed to save data", "error", err)
 		return nil, err
 	}
 	newPR.PRID = prID
@@ -89,13 +139,27 @@ func (s *PRService) CreatePurchaseRequest(ctx context.Context, cmdPR PRCommand, 
 		cmdPRDetail[i].PRID = prID
 	}
 	if _, err := s.PRDetailService.InsertBatchPR(ctx, cmdPRDetail); err != nil {
+		s.appLogger.ErrorContext(ctx, "Failed to insert batch data", "error", err)
 		return nil, err
 	}
 
-	if err := tx.Commit(ctx); err != nil {
-		return nil, err
+	if tx != nil {
+		if err := tx.Commit(ctx); err != nil {
+			s.appLogger.ErrorContext(ctx, "Failed to commit data", "error", err)
+			return nil, err
+		}
 	}
-
+	s.appLogger.InfoContext(ctx, "Success create a PR", "pr_id", newPR.PRID)
 	return newPR, nil
 
+}
+
+func (s *PRService) FetchAllPurchaseRequests(ctx context.Context, prFilter *domain.PRFilter) ([]*domain.PurchaseRequestListsItem, error) {
+	listPR, err := s.PRRepository.FindAll(ctx, prFilter)
+	if err != nil {
+		s.appLogger.ErrorContext(ctx, "failed to fetch all PRs", "error", err)
+		return nil, err
+	}
+	s.appLogger.InfoContext(ctx, "Success fetch all PRs", "count", len(listPR))
+	return listPR, nil
 }

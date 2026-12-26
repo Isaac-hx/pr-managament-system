@@ -128,6 +128,7 @@ func (h *CompanyHandler) FindAllCompanies(w http.ResponseWriter, r *http.Request
 		return
 	}
 	filter := domain.NewFilter(search, limitToInt, pageToInt, order)
+	filter.Normalize()
 	companyFilter := domain.NewCompanyFilter(filter)
 	companyData, err := h.CompanyService.FindAllCompanies(r.Context(), companyFilter)
 	if err != nil {

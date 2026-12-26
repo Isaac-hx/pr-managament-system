@@ -286,6 +286,86 @@ const docTemplate = `{
             }
         },
         "/api/v1/purchase-request": {
+            "get": {
+                "description": "Find All PRs",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Purchase Requests"
+                ],
+                "summary": "Find All PRs",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of items per page",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Order by field",
+                        "name": "order",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by status_pr (requested, delivered, cancelled)",
+                        "name": "status_pr",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/domain.PurchaseRequestListsItem"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    }
+                }
+            },
             "post": {
                 "description": "Create a purchase request with its detail items",
                 "consumes": [
@@ -557,6 +637,50 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "domain.PurchaseRequestListsItem": {
+            "type": "object",
+            "properties": {
+                "approver_id": {
+                    "type": "string"
+                },
+                "approver_name": {
+                    "type": "string"
+                },
+                "company_id": {
+                    "type": "string"
+                },
+                "company_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "pr_id": {
+                    "type": "string"
+                },
+                "requester_id": {
+                    "type": "string"
+                },
+                "requester_name": {
+                    "type": "string"
+                },
+                "reviewer_id": {
+                    "type": "string"
+                },
+                "reviewer_name": {
+                    "type": "string"
+                },
+                "status_pr": {
+                    "$ref": "#/definitions/domain.StatusPR"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.Role": {
             "type": "string",
             "enum": [
@@ -568,6 +692,19 @@ const docTemplate = `{
                 "RoleApprover",
                 "RoleRequester",
                 "RoleReviewer"
+            ]
+        },
+        "domain.StatusPR": {
+            "type": "string",
+            "enum": [
+                "requested",
+                "delivered",
+                "cancelled"
+            ],
+            "x-enum-varnames": [
+                "StatusRequested",
+                "StatusDelivered",
+                "StatusCanceled"
             ]
         },
         "domain.User": {
@@ -677,8 +814,8 @@ const docTemplate = `{
                     "example": "12dqr-1341sd-21321d"
                 },
                 "price_item": {
-                    "type": "number",
-                    "example": 10000
+                    "type": "string",
+                    "example": "10000"
                 },
                 "quantity": {
                     "type": "integer",
@@ -697,7 +834,9 @@ const docTemplate = `{
                 "company_id",
                 "description",
                 "details",
-                "requester_id"
+                "requester_id",
+                "reviewer_id",
+                "status_pr"
             ],
             "properties": {
                 "approver_id": {
@@ -716,6 +855,12 @@ const docTemplate = `{
                     }
                 },
                 "requester_id": {
+                    "type": "string"
+                },
+                "reviewer_id": {
+                    "type": "string"
+                },
+                "status_pr": {
                     "type": "string"
                 }
             }
@@ -739,6 +884,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "requester_id": {
+                    "type": "string"
+                },
+                "reviewer_id": {
+                    "type": "string"
+                },
+                "status_pr": {
                     "type": "string"
                 },
                 "updated_at": {

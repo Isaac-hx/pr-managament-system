@@ -21,6 +21,6 @@ type PRDetailResponse struct {
 	ItemName    string           `json:"item_name" example:"PC-Rakitan" validate:"required"`
 	Quantity    int              `json:"quantity" example:"2" validate:"required"`
 	Description string           `json:"description" example:"Untuk admin baru kandang" validate:"required"`
-	PriceItem   *decimal.Decimal `json:"price_item,omitempty" example:"10000"`
+	PriceItem   *decimal.Decimal `json:"price_item,omitempty" example:"10000" swaggertype:"string"`
 	UserReq     string           `json:"user_req" example:"DIMAS - IT GADING" validate:"required"`
 }

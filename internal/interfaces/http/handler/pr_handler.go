@@ -6,8 +6,10 @@ import (
 	"log/slog"
 	"net/http"
 	"pr-management-system/internal/application"
+	"pr-management-system/internal/domain"
 	"pr-management-system/internal/interfaces/http/dto"
 	"pr-management-system/pkg/response"
+	"strconv"
 
 	"github.com/shopspring/decimal"
 )
@@ -63,8 +65,10 @@ func (h *PRHandler) CreatePR(w http.ResponseWriter, r *http.Request) {
 	prEntity, err := h.prService.CreatePurchaseRequest(r.Context(), application.PRCommand{
 		CompanyID:   req.CompanyID,
 		RequesterID: req.RequesterID,
+		ReviewerID:  req.ReviewerID,
 		ApproverID:  req.ApproverID,
 		Description: req.Description,
+		StatusPR:    domain.StatusPR(req.StatusPR),
 	}, detailCmds)
 	if err != nil {
 		MapDomainErrorToHTTP(w, h.logger, err)
@@ -75,11 +79,73 @@ func (h *PRHandler) CreatePR(w http.ResponseWriter, r *http.Request) {
 		PRID:        prEntity.PRID,
 		CompanyID:   prEntity.CompanyID,
 		RequesterID: prEntity.RequesterID,
+		ReviewerID:  prEntity.ReviewerID,
 		ApproverID:  prEntity.ApproverID,
 		Description: prEntity.Description,
+		StatusPR:    string(prEntity.StatusPR),
 		CreatedAt:   prEntity.CreatedAt,
 		UpdatedAt:   prEntity.UpdatedAt,
 	}
 
 	response.Success(w, http.StatusCreated, "Purchase request created successfully", res)
+}
+
+// FetchAllPR godoc
+// @Summary      Find All PRs
+// @Description  Find All PRs
+// @Tags         Purchase Requests
+// @Accept       json
+// @Produce      json
+// @Param        page    query     int     false  "Page number"
+// @Param        limit   query     int     false  "Number of items per page"
+// @Param        order   query     string  false  "Order by field"
+// @Param        search  query     string  false  "Search term"
+// @Param        status_pr    query     string  false  "Filter by status_pr (requested, delivered, cancelled)"
+// @Success      200  {object}  response.Response{data=[]domain.PurchaseRequestListsItem}
+// @Failure      400  {object}  response.Response
+// @Failure      500  {object}  response.Response
+// @Router       /api/v1/purchase-request [get]
+func (h *PRHandler) FetchAllPR(w http.ResponseWriter, r *http.Request) {
+	page := r.URL.Query().Get("page")
+	limit := r.URL.Query().Get("limit")
+	order := r.URL.Query().Get("order")
+	search := r.URL.Query().Get("search")
+	statusPR := r.URL.Query().Get("status_pr")
+
+	pageToInt := 0
+	if page != "" {
+		var err error
+		pageToInt, err = strconv.Atoi(page)
+		if err != nil {
+			response.Error(w, http.StatusBadRequest, "INVALID_REQUEST_QUERY", "invalid page format", nil)
+			return
+		}
+	}
+	limitToInt := 0
+	if limit != "" {
+		var err error
+		limitToInt, err = strconv.Atoi(limit)
+		if err != nil {
+			response.Error(w, http.StatusBadRequest, "INVALID_REQUEST_QUERY", "invalid limit format", nil)
+			return
+		}
+	}
+	filter := domain.NewFilter(search, limitToInt, pageToInt, order)
+	filter.Normalize()
+	prFilter := &domain.PRFilter{PRFilter: filter}
+	if statusPR != "" {
+		if err := domain.IsValidStatusPR(domain.StatusPR(statusPR)); err != nil {
+			response.Error(w, http.StatusBadRequest, "INVALID_REQUEST_QUERY", "invalid status_pr format", nil)
+			return
+		}
+		prFilter.StatusPR = domain.StatusPR(statusPR)
+	}
+
+	prList, err := h.prService.FetchAllPurchaseRequests(r.Context(), prFilter)
+	if err != nil {
+		MapDomainErrorToHTTP(w, h.logger, err)
+		return
+	}
+	response.Success(w, http.StatusOK, "Purchase request fetch successfully", prList)
+
 }

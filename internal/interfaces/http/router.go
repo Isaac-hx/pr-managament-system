@@ -80,6 +80,7 @@ func NewRouter(
 			})
 			v1.Route("/purchase-request", func(prRouter chi.Router) {
 				prRouter.Post("/", prHandler.CreatePR)
+				prRouter.Get("/", prHandler.FetchAllPR)
 			})
 			v1.Route("/pr-detail", func(prDetailRouter chi.Router) {
 				prDetailRouter.Post("/batch", prDetailHandler.CreatePRBatch)

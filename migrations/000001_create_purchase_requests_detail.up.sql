@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS purchase_requests_detail (
+CREATE TABLE IF NOT EXISTS purchase_request_detail (
     pr_req_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     pr_id UUID NOT NULL,
     item_name VARCHAR(150) NOT NULL,

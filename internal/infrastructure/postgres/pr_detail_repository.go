@@ -26,7 +26,7 @@ func (pr *PRDetailRepository) SaveBatch(ctx context.Context, prDetails []*domain
 	batch := &pgx.Batch{}
 	query :=
 		`
-		INSERT INTO purchase_requests_detail(pr_id,description,item_name,quantity,user_req,price_item)
+		INSERT INTO purchase_request_detail(pr_id,description,item_name,quantity,user_req,price_item)
 		VALUES($1,$2,$3,$4,$5,$6)
 	`
 
@@ -47,7 +47,7 @@ func (pr *PRDetailRepository) SaveBatch(ctx context.Context, prDetails []*domain
 }
 
 func (pr *PRDetailRepository) ExistPRDetailByID(ctx context.Context, prDetailID uuid.UUID) (bool, error) {
-	query := `SELECT EXISTS(SELECT 1 FROM purchase_requests_detail WHERE pr_req_id = $1)`
+	query := `SELECT EXISTS(SELECT 1 FROM purchase_request_detail WHERE pr_req_id = $1)`
 
 	var exist bool
 	err := pr.pool.QueryRow(ctx, query, prDetailID).Scan(&exist)
@@ -57,7 +57,7 @@ func (pr *PRDetailRepository) ExistPRDetailByID(ctx context.Context, prDetailID 
 	return exist, nil
 }
 func (pr *PRDetailRepository) FindByPRID(ctx context.Context, prDetailID uuid.UUID) (*domain.PurchaseRequestDetail, error) {
-	query := `SELECT pr_req_id, pr_id, item_name, specification, quantity, price_item, user_req, created_at FROM purchase_requests_detail WHERE pr_id = $1`
+	query := `SELECT pr_req_id, pr_id, item_name, specification, quantity, price_item, user_req, created_at FROM purchase_request_detail WHERE pr_id = $1`
 	var prDetail domain.PurchaseRequestDetail
 	err := pr.pool.QueryRow(ctx, query, prDetailID).Scan(&prDetail.PRDetailID, &prDetail.PRID, &prDetail.ItemName, &prDetail.Description, &prDetail.Quantity, &prDetail.PriceItem, &prDetail.UserReq, &prDetail.CreatedAt)
 	if err != nil {

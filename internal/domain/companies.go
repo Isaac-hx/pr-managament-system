@@ -39,6 +39,9 @@ func NormalizeAndValidateCompanyName(rawName string) (string, error) {
 	case strings.HasPrefix(upper, "PT."):
 		// Ubah "PT.NAMA" atau "PT. NAMA" menjadi "PT NAMA"
 		rest := strings.TrimSpace(strings.TrimPrefix(upper, "PT."))
+		if rest == "" {
+			return "", ErrInvalidCompanyName
+		}
 		upper = "PT " + rest
 	case upper == "PT" || upper == "PT.":
 		// Hanya "PT" saja tanpa nama perusahaan
