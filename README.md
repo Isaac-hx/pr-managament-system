@@ -20,3 +20,12 @@ Sistem ini akan selesai sebelum awal februari 2027 dan akan terus dikembangkan s
 
 
 ## Bagaimana sistem ini dibuat?
+1. Analisa kebutuhan dan pengembangan fitur :
+ - Penjelasan semua kebutuhan dan fungsionalitas teknis & non-teknis ada di file **SRS.MD**
+ - Pengembangan diagram ERD(Entity Relationship Diagram) terdapad di file **ERD.PNG**
+ - Penjelasan langkah-langkah instalasi ada di panduan file **INSTALLATION.MD**
+ - Spesifikasi API terdapat pada file **API-SPEC.MD**
+2. Repository ini hanya menjelaskan sistem backend, untuk pengembangan frontend terdapat di repo lain.
+
+
+Made by [Dimas Ananda Riyadi](https://www.linkedin.com/in/dimas-ananda-riyadi/)
