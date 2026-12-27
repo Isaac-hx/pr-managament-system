@@ -11,6 +11,7 @@ import (
 	"pr-management-system/pkg/response"
 	"strconv"
 
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
 
@@ -148,4 +149,60 @@ func (h *PRHandler) FetchAllPR(w http.ResponseWriter, r *http.Request) {
 	}
 	response.Success(w, http.StatusOK, "Purchase request fetch successfully", prList)
 
+}
+// FetchAllPRWithDetails godoc
+// @Summary      Find Purchase Request By ID With Details
+// @Description  Find a purchase request and its detail items by pr_id
+// @Tags         Purchase Requests
+// @Accept       json
+// @Produce      json
+// @Param        pr_id  path      string  true  "Purchase Request ID"
+// @Success      200  {object}  response.Response{data=dto.PRWithDetail}
+// @Failure      400  {object}  response.Response
+// @Failure      404  {object}  response.Response
+// @Failure      500  {object}  response.Response
+// @Router       /api/v1/purchase-request/{pr_id} [get]
+func (h *PRHandler) FetchAllPRWithDetails(w http.ResponseWriter, r *http.Request) {
+	prID := r.PathValue("pr_id")
+	if prID == "" {
+		response.Error(w, http.StatusBadRequest, "INVALID_PATH_VALUE", "invalid pr_id", nil)
+		return
+	}
+	convPRID, err := uuid.Parse(prID)
+	if err != nil {
+		response.Error(w, http.StatusBadRequest, "INVALID_PATH_VALUE", "invalid pr_id", err)
+		return
+	}
+
+	data, err := h.prService.FetchPurchaseRequestByPRID(r.Context(), convPRID)
+	if err != nil {
+		MapDomainErrorToHTTP(w, h.logger, err)
+		return
+	}
+	res := dto.PRWithDetail{
+		PRResponse: dto.PRResponse{
+			PRID:        data.PRData.PRID,
+			CompanyID:   data.PRData.CompanyID,
+			RequesterID: data.PRData.RequesterID,
+			ReviewerID:  data.PRData.ReviewerID,
+			ApproverID:  data.PRData.ApproverID,
+			Description: data.PRData.Description,
+			StatusPR:    string(data.PRData.StatusPR),
+			CreatedAt:   data.PRData.CreatedAt,
+			UpdatedAt:   data.PRData.UpdatedAt,
+		},
+		PRDetailsResponse: make([]dto.PRDetailResponse, 0, len(data.PRDetailsData)),
+	}
+	for _, detail := range data.PRDetailsData {
+		res.PRDetailsResponse = append(res.PRDetailsResponse, dto.PRDetailResponse{
+			PRDetailID:  detail.PRDetailID,
+			PRID:        detail.PRID,
+			ItemName:    detail.ItemName,
+			Quantity:    detail.Quantity,
+			Description: detail.Description,
+			PriceItem:   detail.PriceItem,
+			UserReq:     detail.UserReq,
+		})
+	}
+	response.Success(w, http.StatusOK, "Sucessfully fetch data purchase request by pr_id", res)
 }

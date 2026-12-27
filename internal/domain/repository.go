@@ -73,10 +73,14 @@ type PurchaseRequestDetailRepository interface {
 	ExistPRDetailByID(ctx context.Context, prDetailID uuid.UUID) (bool, error)
 
 	FindByPRID(ctx context.Context, prDetailID uuid.UUID) (*PurchaseRequestDetail, error)
+
+	FindAllPRDetailsByPRID(ctx context.Context, prID uuid.UUID) ([]*PurchaseRequestDetail, error)
 }
 
 type PurchaseRequestRepository interface {
 	Save(ctx context.Context, pr *PurchaseRequests) (uuid.UUID, error)
 
 	FindAll(ctx context.Context, prFilter *PRFilter) ([]*PurchaseRequestListsItem, error)
+
+	FindByPRID(ctx context.Context, prID uuid.UUID) (*PurchaseRequestListsItem, error)
 }

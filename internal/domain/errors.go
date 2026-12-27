@@ -50,7 +50,8 @@ var (
 
 	ErrUserAlreadyExists = errors.New("user already exist")
 
-	ErrInvalidStatusPR = errors.New("invalid status PR; only requested, delivered, and canceled are allowed")
+	ErrInvalidStatusPR   = errors.New("invalid status PR; only requested, delivered, and canceled are allowed")
+	ErrInvalidPRNotFound = errors.New("purchase request data is not found")
 
 	ErrEmptyBatch = errors.New("cannot insert empty batch")
 )

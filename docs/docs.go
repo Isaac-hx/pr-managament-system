@@ -429,6 +429,68 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/purchase-request/{pr_id}": {
+            "get": {
+                "description": "Find a purchase request and its detail items by pr_id",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Purchase Requests"
+                ],
+                "summary": "Find Purchase Request By ID With Details",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Purchase Request ID",
+                        "name": "pr_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PRWithDetail"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/user": {
             "get": {
                 "description": "Find All Users",
@@ -894,6 +956,20 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.PRWithDetail": {
+            "type": "object",
+            "properties": {
+                "purchase_request_data": {
+                    "$ref": "#/definitions/dto.PRResponse"
+                },
+                "purchase_request_details_data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PRDetailResponse"
+                    }
                 }
             }
         },

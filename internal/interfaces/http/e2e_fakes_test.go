@@ -177,6 +177,43 @@ func (r *memoryPRRepo) Save(_ context.Context, pr *domain.PurchaseRequests) (uui
 	return pr.PRID, nil
 }
 
+func (r *memoryPRRepo) buildItem(ctx context.Context, pr *domain.PurchaseRequests) *domain.PurchaseRequestListsItem {
+	item := &domain.PurchaseRequestListsItem{PurchaseRequests: *pr}
+	if r.companies != nil {
+		if c, err := r.companies.FindByCompanyID(ctx, pr.CompanyID); err == nil {
+			item.CompanyName = c.CompanyName
+		}
+	}
+	if r.users != nil {
+		if u, err := r.users.FindByUserID(ctx, pr.RequesterID); err == nil {
+			item.RequesterName = u.FullName
+		}
+		if u, err := r.users.FindByUserID(ctx, pr.ApproverID); err == nil {
+			item.ApproverName = u.FullName
+		}
+		if u, err := r.users.FindByUserID(ctx, pr.ReviewerID); err == nil {
+			item.ReviewerName = u.FullName
+		}
+	}
+	return item
+}
+
+func (r *memoryPRRepo) FindByPRID(ctx context.Context, prID uuid.UUID) (*domain.PurchaseRequestListsItem, error) {
+	r.mu.Lock()
+	var found *domain.PurchaseRequests
+	for _, pr := range r.items {
+		if pr.PRID == prID {
+			found = pr
+			break
+		}
+	}
+	r.mu.Unlock()
+	if found == nil {
+		return nil, domain.ErrInvalidPRNotFound
+	}
+	return r.buildItem(ctx, found), nil
+}
+
 func (r *memoryPRRepo) FindAll(ctx context.Context, filter *domain.PRFilter) ([]*domain.PurchaseRequestListsItem, error) {
 	r.mu.Lock()
 	prs := append([]*domain.PurchaseRequests(nil), r.items...)
@@ -184,24 +221,7 @@ func (r *memoryPRRepo) FindAll(ctx context.Context, filter *domain.PRFilter) ([]
 
 	items := make([]*domain.PurchaseRequestListsItem, 0, len(prs))
 	for _, pr := range prs {
-		item := &domain.PurchaseRequestListsItem{PurchaseRequests: *pr}
-		if r.companies != nil {
-			if c, err := r.companies.FindByCompanyID(ctx, pr.CompanyID); err == nil {
-				item.CompanyName = c.CompanyName
-			}
-		}
-		if r.users != nil {
-			if u, err := r.users.FindByUserID(ctx, pr.RequesterID); err == nil {
-				item.RequesterName = u.FullName
-			}
-			if u, err := r.users.FindByUserID(ctx, pr.ApproverID); err == nil {
-				item.ApproverName = u.FullName
-			}
-			if u, err := r.users.FindByUserID(ctx, pr.ReviewerID); err == nil {
-				item.ReviewerName = u.FullName
-			}
-		}
-		items = append(items, item)
+		items = append(items, r.buildItem(ctx, pr))
 	}
 
 	// Apply the same filtering/ordering/pagination as the PostgreSQL FindAll query.
@@ -271,6 +291,10 @@ func (r *memoryPRDetailRepo) FindByPRID(_ context.Context, prID uuid.UUID) (*dom
 		}
 	}
 	return nil, errors.New("purchase request detail not found")
+}
+
+func (r *memoryPRDetailRepo) FindAllPRDetailsByPRID(_ context.Context, prID uuid.UUID) ([]*domain.PurchaseRequestDetail, error) {
+	return r.detailsFor(prID), nil
 }
 
 func (r *memoryPRDetailRepo) detailsFor(prID uuid.UUID) []*domain.PurchaseRequestDetail {

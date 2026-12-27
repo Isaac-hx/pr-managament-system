@@ -90,7 +90,7 @@ func main() {
 	companyService := application.NewServiceCompany(companyRepo, appLogger)
 	userService := application.NewUserService(appLogger, userRepo)
 	prDetailService := application.NewPRDetailService(appLogger, prDetailRepo)
-	prService := application.NewPRService(prRepo, companyRepo, userRepo, *prDetailService, appLogger, dbPool)
+	prService := application.NewPRService(prRepo, companyRepo, userRepo, *prDetailService, prDetailRepo, appLogger, dbPool)
 	//Add layer adapters (HTTP)
 	companyHandler := handler.NewCompanyHandler(*companyService, appLogger)
 	userHandler := handler.NewUserHandler(*userService, appLogger)

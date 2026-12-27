@@ -23,6 +23,11 @@ type PurchaseRequestListsItem struct {
 	ReviewerName  string `json:"reviewer_name"`
 }
 
+type PurchaseRequestWithDetail struct {
+	PRData        *PurchaseRequestListsItem
+	PRDetailsData []*PurchaseRequestDetail
+}
+
 type PurchaseRequests struct {
 	PRID        uuid.UUID `json:"pr_id"`
 	CompanyID   uuid.UUID `json:"company_id"`

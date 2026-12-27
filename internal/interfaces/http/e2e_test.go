@@ -13,6 +13,7 @@ import (
 	"pr-management-system/internal/application"
 	"pr-management-system/internal/domain"
 	interfacesHttp "pr-management-system/internal/interfaces/http"
+	"pr-management-system/internal/interfaces/http/dto"
 	"pr-management-system/internal/interfaces/http/handler"
 
 	_ "pr-management-system/docs"
@@ -40,7 +41,7 @@ func newFixture() *fixture {
 	companySvc := application.NewServiceCompany(companies, logger)
 	userSvc := application.NewUserService(logger, users)
 	prDetailSvc := application.NewPRDetailService(logger, prDetails)
-	prSvc := application.NewPRService(prs, companies, users, *prDetailSvc, logger, nil)
+	prSvc := application.NewPRService(prs, companies, users, *prDetailSvc, prDetails, logger, nil)
 
 	return &fixture{
 		api: interfacesHttp.NewRouter(
@@ -185,7 +186,8 @@ func TestHealthAndSwaggerEndpoints(t *testing.T) {
 		Info struct {
 			Title string `json:"title"`
 		} `json:"info"`
-		Paths map[string]any `json:"paths"`
+		Paths       map[string]any `json:"paths"`
+		Definitions map[string]any `json:"definitions"`
 	}
 	require.NoError(t, json.Unmarshal(spec.Body.Bytes(), &doc))
 	assert.Equal(t, "Purchase Request Management API", doc.Info.Title)
@@ -193,6 +195,9 @@ func TestHealthAndSwaggerEndpoints(t *testing.T) {
 	assert.Contains(t, doc.Paths, "/api/v1/user")
 	assert.Contains(t, doc.Paths, "/api/v1/purchase-request")
 	assert.Contains(t, doc.Paths["/api/v1/purchase-request"], "get")
+	assert.Contains(t, doc.Paths, "/api/v1/purchase-request/{pr_id}")
+	assert.Contains(t, doc.Paths["/api/v1/purchase-request/{pr_id}"], "get")
+	assert.Contains(t, doc.Definitions, "dto.PRWithDetail")
 	assert.Contains(t, doc.Paths, "/api/v1/pr-detail/batch")
 }
 
@@ -573,6 +578,46 @@ func TestFetchAllPREndUserFlow(t *testing.T) {
 		http.StatusBadRequest, "INVALID_REQUEST_QUERY")
 	assertError(t, request(t, f.api, http.MethodGet, "/api/v1/purchase-request?status_pr=unknown", nil),
 		http.StatusBadRequest, "INVALID_REQUEST_QUERY")
+}
+
+func TestFetchPurchaseRequestWithDetailsEndUserFlow(t *testing.T) {
+	f := newFixture()
+
+	company := f.createCompany(t, "indoguna")
+	requester := f.createUser(t, "Dimas Ananda", "requester")
+	reviewer := f.createUser(t, "Rina Wati", "reviewer")
+	approver := f.createUser(t, "Siti Rahma", "approver")
+	pr := f.createPR(t, company.CompanyID, requester.UserID, reviewer.UserID, approver.UserID, "requested")
+
+	env := unwrap(t, request(t, f.api, http.MethodGet, "/api/v1/purchase-request/"+pr.PRID, nil), http.StatusOK)
+	assert.Contains(t, string(env.Data), `"purchase_request_data"`)
+	assert.Contains(t, string(env.Data), `"purchase_request_details_data"`)
+
+	var got dto.PRWithDetail
+	require.NoError(t, json.Unmarshal(env.Data, &got))
+	assert.Equal(t, uuid.MustParse(pr.PRID), got.PRResponse.PRID)
+	assert.Equal(t, uuid.MustParse(company.CompanyID), got.PRResponse.CompanyID)
+	assert.Equal(t, uuid.MustParse(requester.UserID), got.PRResponse.RequesterID)
+	assert.Equal(t, uuid.MustParse(reviewer.UserID), got.PRResponse.ReviewerID)
+	assert.Equal(t, uuid.MustParse(approver.UserID), got.PRResponse.ApproverID)
+	assert.Equal(t, "PR requested", got.PRResponse.Description)
+	assert.Equal(t, "requested", got.PRResponse.StatusPR)
+
+	require.Len(t, got.PRDetailsResponse, 1)
+	_, err := uuid.Parse(got.PRDetailsResponse[0].PRDetailID.String())
+	require.NoError(t, err)
+	assert.Equal(t, uuid.MustParse(pr.PRID), got.PRDetailsResponse[0].PRID)
+	assert.Equal(t, "Item", got.PRDetailsResponse[0].ItemName)
+	assert.Equal(t, "Desc", got.PRDetailsResponse[0].Description)
+	assert.Equal(t, 1, got.PRDetailsResponse[0].Quantity)
+	assert.Equal(t, "User", got.PRDetailsResponse[0].UserReq)
+	require.NotNil(t, got.PRDetailsResponse[0].PriceItem)
+	assert.Equal(t, "1000", got.PRDetailsResponse[0].PriceItem.String())
+
+	assertError(t, request(t, f.api, http.MethodGet, "/api/v1/purchase-request/not-a-uuid", nil),
+		http.StatusBadRequest, "INVALID_PATH_VALUE")
+	assertError(t, request(t, f.api, http.MethodGet, "/api/v1/purchase-request/"+uuid.NewString(), nil),
+		http.StatusNotFound, "PR_NOT_FOUND")
 }
 
 func clonePayload(src map[string]any) map[string]any {

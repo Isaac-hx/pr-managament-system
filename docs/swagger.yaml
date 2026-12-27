@@ -183,6 +183,15 @@ definitions:
       updated_at:
         type: string
     type: object
+  dto.PRWithDetail:
+    properties:
+      purchase_request_data:
+        $ref: '#/definitions/dto.PRResponse'
+      purchase_request_details_data:
+        items:
+          $ref: '#/definitions/dto.PRDetailResponse'
+        type: array
+    type: object
   dto.UserRequest:
     properties:
       full_name:
@@ -485,6 +494,44 @@ paths:
           schema:
             $ref: '#/definitions/response.Response'
       summary: Create a Purchase Request
+      tags:
+      - Purchase Requests
+  /api/v1/purchase-request/{pr_id}:
+    get:
+      consumes:
+      - application/json
+      description: Find a purchase request and its detail items by pr_id
+      parameters:
+      - description: Purchase Request ID
+        in: path
+        name: pr_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PRWithDetail'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Find Purchase Request By ID With Details
       tags:
       - Purchase Requests
   /api/v1/user:

@@ -27,3 +27,8 @@ type PRResponse struct {
 	CreatedAt   time.Time `json:"created_at,omitempty"`
 	UpdatedAt   time.Time `json:"updated_at,omitempty"`
 }
+
+type PRWithDetail struct {
+	PRResponse        PRResponse         `json:"purchase_request_data"`
+	PRDetailsResponse []PRDetailResponse `json:"purchase_request_details_data"`
+}

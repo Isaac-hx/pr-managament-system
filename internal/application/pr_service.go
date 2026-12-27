@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"pr-management-system/internal/domain"
 
@@ -22,22 +23,24 @@ type PRCommand struct {
 }
 
 type PRService struct {
-	appLogger         *slog.Logger
-	pool              *pgxpool.Pool
-	PRRepository      domain.PurchaseRequestRepository
-	CompanyRepository domain.CompanyRepository
-	UserRepository    domain.UserRepository
-	PRDetailService   PRDetailService
+	appLogger          *slog.Logger
+	pool               *pgxpool.Pool
+	PRRepository       domain.PurchaseRequestRepository
+	CompanyRepository  domain.CompanyRepository
+	UserRepository     domain.UserRepository
+	PRDetailRepository domain.PurchaseRequestDetailRepository
+	PRDetailService    PRDetailService
 }
 
-func NewPRService(prRepository domain.PurchaseRequestRepository, companyRepository domain.CompanyRepository, userRepository domain.UserRepository, prDetailService PRDetailService, appLogger *slog.Logger, pool *pgxpool.Pool) *PRService {
+func NewPRService(prRepository domain.PurchaseRequestRepository, companyRepository domain.CompanyRepository, userRepository domain.UserRepository, prDetailService PRDetailService, prDetailRepository domain.PurchaseRequestDetailRepository, appLogger *slog.Logger, pool *pgxpool.Pool) *PRService {
 	return &PRService{
-		PRRepository:      prRepository,
-		CompanyRepository: companyRepository,
-		UserRepository:    userRepository,
-		PRDetailService:   prDetailService,
-		appLogger:         appLogger,
-		pool:              pool,
+		PRRepository:       prRepository,
+		CompanyRepository:  companyRepository,
+		UserRepository:     userRepository,
+		PRDetailService:    prDetailService,
+		PRDetailRepository: prDetailRepository,
+		appLogger:          appLogger,
+		pool:               pool,
 	}
 }
 
@@ -162,4 +165,38 @@ func (s *PRService) FetchAllPurchaseRequests(ctx context.Context, prFilter *doma
 	}
 	s.appLogger.InfoContext(ctx, "Success fetch all PRs", "count", len(listPR))
 	return listPR, nil
+}
+
+func (s *PRService) FetchPurchaseRequestByPRID(ctx context.Context, prID uuid.UUID) (*domain.PurchaseRequestWithDetail, error) {
+	pr, err := s.PRRepository.FindByPRID(ctx, prID)
+	if err != nil {
+		if errors.Is(err, domain.ErrInvalidPRNotFound) {
+			s.appLogger.ErrorContext(ctx,
+				"Failed to fetch data purchase request by PRID",
+				"error", err,
+				"pr_id", prID)
+			return nil, err
+
+		}
+		s.appLogger.ErrorContext(ctx,
+			"Failed to fetch data purchase request by PRID",
+			"error", err,
+			"pr_id", prID)
+		return nil, err
+	}
+	prDetails, err := s.PRDetailRepository.FindAllPRDetailsByPRID(ctx, prID)
+	if err != nil {
+
+		s.appLogger.ErrorContext(ctx,
+			"failed to fetch data purchase request detail by PRID",
+			"error", err,
+			"pr_id", prID,
+		)
+		return nil, err
+	}
+
+	return &domain.PurchaseRequestWithDetail{
+		PRData:        pr,
+		PRDetailsData: prDetails,
+	}, nil
 }

@@ -65,3 +65,37 @@ func (pr *PRDetailRepository) FindByPRID(ctx context.Context, prDetailID uuid.UU
 	}
 	return &prDetail, nil
 }
+
+func (pr *PRDetailRepository) FindAllPRDetailsByPRID(ctx context.Context, prID uuid.UUID) ([]*domain.PurchaseRequestDetail, error) {
+	query :=
+		`
+	SELECT 
+	pr_detail_id,
+	pr_id,
+	item_name,
+	description,
+	quantity,
+	user_req,
+	price_item
+	FROM purchase_request_detail
+	WHERE pr_id = $1
+	`
+	rows, err := pr.pool.Query(ctx, query, prID)
+	if err != nil {
+		return nil, fmt.Errorf("postgres find all pr details error %v", err)
+	}
+	defer rows.Close()
+
+	prDetails := make([]*domain.PurchaseRequestDetail, 0)
+	for rows.Next() {
+		var prDetail domain.PurchaseRequestDetail
+		if err := rows.Scan(&prDetail.PRDetailID, &prDetail.PRID, &prDetail.ItemName, &prDetail.Description, &prDetail.Quantity, &prDetail.UserReq, &prDetail.PriceItem); err != nil {
+			return nil, fmt.Errorf("postgres scan all pr details error %v", err)
+		}
+		prDetails = append(prDetails, &prDetail)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("postgres rows error all pr details %v", err)
+	}
+	return prDetails, nil
+}

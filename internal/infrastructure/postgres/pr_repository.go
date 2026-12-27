@@ -2,12 +2,14 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"pr-management-system/internal/domain"
 	"strings"
 
 	"github.com/google/uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -123,4 +125,45 @@ func (r *PRRepository) FindAll(ctx context.Context, filter *domain.PRFilter) ([]
 	}
 
 	return listPR, nil
+}
+
+func (r *PRRepository) FindByPRID(ctx context.Context, prID uuid.UUID) (*domain.PurchaseRequestListsItem, error) {
+	query :=
+		`SELECT 
+		pr.pr_id,
+		pr.status_pr,
+		pr.description,
+		pr.created_at,
+
+		c.company_id,
+		c.company_name,
+
+		pr.requester_id,
+		req.full_name AS requester_name,
+
+		pr.reviewer_id,
+		rev.full_name AS reviewer_name,
+
+		pr.approver_id,
+		appr.full_name AS approver_name
+
+		FROM purchase_requests pr
+		JOIN companies c ON c.company_id = pr.company_id
+		JOIN users req ON req.user_id = pr.requester_id
+		LEFT JOIN users rev ON rev.user_id = pr.reviewer_id
+		LEFT JOIN users appr ON appr.user_id = pr.approver_id 
+		WHERE pr.pr_id = $1
+		LIMIT 1
+	`
+
+	var pr domain.PurchaseRequestListsItem
+	err := r.pool.QueryRow(ctx, query, prID).Scan(&pr.PRID, &pr.StatusPR, &pr.Description, &pr.CreatedAt, &pr.CompanyID, &pr.CompanyName, &pr.RequesterID, &pr.RequesterName, &pr.ReviewerID, &pr.ReviewerName, &pr.ApproverID, &pr.ApproverName)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrInvalidPRNotFound
+		}
+		return nil, fmt.Errorf("postgres error find purchase request by id %v error %v", prID, err)
+	}
+	return &pr, nil
+
 }
